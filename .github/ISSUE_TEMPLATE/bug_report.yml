@@ -1,0 +1,59 @@
+name: Bug Report / Blocked Screen
+description: Report a screen that is still blocked, a detection leak, or a crash on your device/ROM.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Tip: Tap **Report Bug / Issue** inside **Disable FlagSecure Pro** to automatically copy your device & ROM diagnostics to clipboard.
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics Output (from Module or Test App)
+      description: Paste the Markdown diagnostics copied from the app's "Copy Report" / "Report Bug" button.
+      placeholder: |
+        ### Disable FlagSecure Pro Diagnostics
+        - Module: v1.2.0
+        - Device: ...
+        - Android: ...
+        - Framework: Vector 2.2 (API 102)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: stack
+    attributes:
+      label: Root & Xposed Framework
+      options:
+        - Zygisk Next + JingMatrix Vector v2.2+ (Recommended)
+        - KernelSU / KSU Next + LSPosed Fork
+        - Magisk / APatch + LSPosed
+        - Other (specify in description)
+    validations:
+      required: true
+
+  - type: input
+    id: target
+    attributes:
+      label: Affected App / System Screen
+      description: Package name or OEM privacy screen (e.g., OEM Private Safe, App Lock, specific app).
+      placeholder: com.example.app / ColorOS Private Safe
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe whether the screenshot is black, blocked by an OS toast, or triggers an in-app screenshot alert.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (Optional)
+      description: Output of `logcat -d -s FlagSecureA17:*` or Vector module logs.
+      render: shell

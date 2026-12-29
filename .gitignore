@@ -1,0 +1,15 @@
+_dump/
+test_results/
+dist/
+*.idsig
+*.keystore
+*.jks
+local.properties
+.gradle/
+build/
+**/build/
+*.iml
+.idea/
+*.log
+*.png
+*.mp4

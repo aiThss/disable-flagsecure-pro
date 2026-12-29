@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Disable FlagSecure Pro</string>
+    <string name="module_description">Android 14–17 &amp; ColorOS/OxygenOS 17 screenshot, screen recording, Recents &amp; anti-detection bypass (libxposed API 101/102 + Legacy API 82).</string>
+    <string-array name="xposed_scope">
+        <item>android</item>
+        <item>com.android.systemui</item>
+        <item>com.oplus.screenshot</item>
+        <item>com.oplus.screenrecorder</item>
+        <item>com.oplus.appplatform</item>
+        <item>com.oplus.securepay</item>
+    </string-array>
+</resources>
