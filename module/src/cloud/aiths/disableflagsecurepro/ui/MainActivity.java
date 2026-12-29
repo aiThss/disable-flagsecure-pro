@@ -1,4 +1,4 @@
-package com.oneplus15.flagsecurepro.ui;
+package cloud.aiths.disableflagsecurepro.ui;
 
 import android.app.Activity;
 import android.app.Dialog;
@@ -33,7 +33,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.oneplus15.flagsecurepro.Prefs;
+import cloud.aiths.disableflagsecurepro.Prefs;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -130,26 +130,34 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(42), dp(18), dp(36));
 
-        // Top Bar
+        // Top Bar (with crisp Prism Shutter Unlock app icon badge)
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(2), 0, dp(2), dp(14));
+
+        ImageView brandIcon = new ImageView(this);
+        try {
+            brandIcon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        } catch (Throwable ignored) {}
+        brandIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        iconLp.rightMargin = dp(12);
+        topBar.addView(brandIcon, iconLp);
 
         LinearLayout titleCol = new LinearLayout(this);
         titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView appTitle = new TextView(this);
         appTitle.setText("Disable FlagSecure Pro");
         appTitle.setTextColor(LiquidGlassUi.INK);
-        appTitle.setTextSize(23.5f);
+        appTitle.setTextSize(21.5f);
         appTitle.setTypeface(Typeface.DEFAULT_BOLD);
         titleCol.addView(appTitle);
 
         TextView deviceLine = new TextView(this);
-        deviceLine.setText("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · "
-                + Build.MANUFACTURER + " " + Build.MODEL);
+        deviceLine.setText("by " + Prefs.AUTHOR + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
         deviceLine.setTextColor(LiquidGlassUi.MUTED);
-        deviceLine.setTextSize(12.5f);
+        deviceLine.setTextSize(12.2f);
         titleCol.addView(deviceLine);
 
         topBar.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -371,7 +379,7 @@ public class MainActivity extends Activity {
         diagPanel.addView(supportRow);
 
         TextView footer = new TextView(this);
-        footer.setText("Disable FlagSecure Pro " + Prefs.VERSION_LABEL + " · GPL-3.0 License\nStill blocked on a screen? Export the .json file and attach it to a GitHub Issue.");
+        footer.setText("Disable FlagSecure Pro " + Prefs.VERSION_LABEL + " by " + Prefs.AUTHOR + " · GPL-3.0 License\nStill blocked on a screen? Export the .json file and attach it to a GitHub Issue.");
         footer.setTextColor(LiquidGlassUi.MUTED);
         footer.setTextSize(11.5f);
         footer.setPadding(0, dp(12), 0, 0);

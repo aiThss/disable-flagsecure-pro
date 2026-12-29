@@ -1,6 +1,6 @@
-package com.oneplus15.flagsecurepro.xposed;
+package cloud.aiths.disableflagsecurepro.xposed;
 
-import com.oneplus15.flagsecurepro.Prefs;
+import cloud.aiths.disableflagsecurepro.Prefs;
 
 import java.lang.reflect.Executable;
 import java.lang.reflect.Member;

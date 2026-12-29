@@ -1,4 +1,4 @@
-package com.oneplus15.flagsecurepro.ui;
+package cloud.aiths.disableflagsecurepro.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;

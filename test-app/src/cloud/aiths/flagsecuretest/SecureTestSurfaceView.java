@@ -1,4 +1,4 @@
-package com.oneplus15.flagsecuretest;
+package cloud.aiths.flagsecuretest;
 
 import android.content.Context;
 import android.graphics.Canvas;

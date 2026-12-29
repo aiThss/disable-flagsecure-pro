@@ -1,15 +1,16 @@
-package com.oneplus15.flagsecurepro;
+package cloud.aiths.disableflagsecurepro;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 public final class Prefs {
-    public static final String MODULE_PKG = "com.oneplus15.flagsecurepro";
-    public static final String TEST_APP_PKG = "com.oneplus15.flagsecuretest";
+    public static final String MODULE_PKG = "cloud.aiths.disableflagsecurepro";
+    public static final String TEST_APP_PKG = "cloud.aiths.flagsecuretest";
     public static final String PREFS_NAME = "flagsecure_a17_prefs";
     public static final String LOG_TAG = "FlagSecureA17";
-    public static final String VERSION_LABEL = "v1.3.0";
+    public static final String AUTHOR = "aiThs";
+    public static final String VERSION_LABEL = "v1.4.0";
 
     public static final String GITHUB_REPO_URL = "https://github.com/aiThss/disable-flagsecure-pro";
     public static final String GITHUB_ISSUES_URL = "https://github.com/aiThss/disable-flagsecure-pro/issues/new?template=bug_report.yml";

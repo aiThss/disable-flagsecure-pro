@@ -1,4 +1,4 @@
-package com.oneplus15.flagsecuretest;
+package cloud.aiths.flagsecuretest;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -58,7 +58,7 @@ import java.util.function.Consumer;
 
 public class MainActivity extends Activity {
     private static final String TAG = "FlagSecureTestA17";
-    private static final String MODULE_PKG = "com.oneplus15.flagsecurepro";
+    private static final String MODULE_PKG = "cloud.aiths.disableflagsecurepro";
     private static final String ISSUES_URL = "https://github.com/aiThss/disable-flagsecure-pro/issues/new?template=bug_report.yml";
 
     private static final int BG = Color.parseColor("#101010");
@@ -202,8 +202,7 @@ public class MainActivity extends Activity {
         heroView.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · "
-                + Build.MANUFACTURER + " " + Build.MODEL + "\nTake a screenshot or recording now to verify bypass.");
+        subtitle.setText("by aiThs · v1.4.0 · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\nTake a screenshot or recording now to verify bypass.");
         subtitle.setTextColor(Color.argb(200, 240, 244, 255));
         subtitle.setTextSize(12.5f);
         subtitle.setPadding(0, 0, 0, dp(14));
@@ -479,6 +478,8 @@ public class MainActivity extends Activity {
             JSONObject root = new JSONObject();
             root.put("schema_version", 1);
             root.put("report_type", "flagsecure_test_suite");
+            root.put("author", "aiThs");
+            root.put("version", "1.4.0");
             root.put("generated_at", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(new Date()));
             root.put("device", Build.MANUFACTURER + " " + Build.MODEL);
             root.put("android_release", Build.VERSION.RELEASE);

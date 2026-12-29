@@ -4,8 +4,8 @@
 
 | Version | Android Support | Status |
 | :--- | :--- | :--- |
-| `1.2.x` | Android 14 – 17 (API 34–37) | Active |
-| `< 1.2.0` | Android 14 – 17 | Unsupported |
+| `1.4.x` (`cloud.aiths.disableflagsecurepro`) | Android 14 – 17 (API 34–37) | Active |
+| `< 1.4.0` (`com.oneplus15.flagsecurepro`) | Android 14 – 17 | Legacy / Migrate to 1.4.0+ |
 
 ## Reporting a Vulnerability or Critical Stability Issue
 

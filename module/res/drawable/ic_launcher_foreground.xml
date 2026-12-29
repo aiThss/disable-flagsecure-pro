@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scaled 0.72x around (54,54) so all 4 shutter brackets sit cleanly inside the 66dp circular safe zone -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+
+        <!-- 4 Rounded Viewfinder / Shutter Brackets -->
+        <path
+            android:pathData="M23,36 V26 Q23,23 26,23 H36"
+            android:strokeColor="#EBFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.0" />
+        <path
+            android:pathData="M72,23 H82 Q85,23 85,26 V36"
+            android:strokeColor="#EBFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.0" />
+        <path
+            android:pathData="M23,72 V82 Q23,85 26,85 H36"
+            android:strokeColor="#EBFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.0" />
+        <path
+            android:pathData="M72,85 H82 Q85,85 85,82 V72"
+            android:strokeColor="#EBFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.0" />
+
+        <!-- Open Emerald Shackle (Unlocked) -->
+        <path
+            android:pathData="M44,51 V42 A10,10 0 0,1 63,37"
+            android:strokeColor="#63D67C"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.0" />
+
+        <!-- Frosted Glass Padlock Body (x=37..71, y=51..76, rx=7) -->
+        <path
+            android:fillColor="#33FFFFFF"
+            android:pathData="M44,51 H64 A7,7 0 0,1 71,58 V69 A7,7 0 0,1 64,76 H44 A7,7 0 0,1 37,69 V58 A7,7 0 0,1 44,51 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="4.4" />
+
+        <!-- Glowing Emerald Keyhole Dot -->
+        <path
+            android:fillColor="#63D67C"
+            android:pathData="M54,60 A3.6,3.6 0 1,0 54,67.2 A3.6,3.6 0 1,0 54,60 Z" />
+    </group>
+</vector>

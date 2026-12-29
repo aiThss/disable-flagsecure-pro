@@ -1,10 +1,10 @@
-package com.oneplus15.flagsecurepro.xposed;
+package cloud.aiths.disableflagsecurepro.xposed;
 
 import android.net.Uri;
 import android.os.Build;
 import android.view.WindowManager;
 
-import com.oneplus15.flagsecurepro.Prefs;
+import cloud.aiths.disableflagsecurepro.Prefs;
 
 import java.io.File;
 import java.lang.reflect.Field;

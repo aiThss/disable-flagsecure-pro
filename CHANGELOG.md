@@ -1,6 +1,16 @@
 # Changelog
 
-All notable changes to **Disable FlagSecure Pro** are documented in this file.
+All notable changes to **Disable FlagSecure Pro** (by **aiThs**) are documented in this file.
+
+## [1.4.0] - 2026-12-30
+
+### Added
+- **Prism Shutter Unlock Adaptive Icons**: Full pure-Vector Android Adaptive Icons (`background` + `foreground` + Material You `monochrome`) for both **Disable FlagSecure Pro** (Cobalt/Emerald unlocked padlock inside shutter frame) and **FlagSecure Test Suite** (Violet/Amber verification checkmark inside shutter frame), plus an in-app brand icon badge in the top bar.
+- **Official LSPosed / Vector Repository Compatibility**: Migrated package IDs to domain-verified **`cloud.aiths.disableflagsecurepro`** and **`cloud.aiths.flagsecuretest`** with `140-1.4.0` release versioning (`versionCode=140`, `versionName=1.4.0`).
+
+### Changed
+- **Author & Brand Attribution**: Standardized author display name to **`aiThs`** across the app UI, `LICENSE`, `README.md`, `strings.xml`, and exported JSON diagnostics (`module.author`).
+- **Build Pipeline**: Updated `scripts/build_all.ps1` to compile `test-app/res` adaptive icons via `aapt2` and output versioned release APKs (`DisableFlagSecurePro-v1.4.0.apk`, `FlagSecureTestSuite-v1.4.0.apk`).
 
 ## [1.3.0] - 2026-12-30
 

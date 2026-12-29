@@ -1,9 +1,9 @@
-package com.oneplus15.flagsecurepro.xposed;
+package cloud.aiths.disableflagsecurepro.xposed;
 
 import android.content.SharedPreferences;
 import android.util.Log;
 
-import com.oneplus15.flagsecurepro.Prefs;
+import cloud.aiths.disableflagsecurepro.Prefs;
 
 import java.lang.reflect.Executable;
 import java.lang.reflect.Member;

@@ -1,4 +1,4 @@
-package com.oneplus15.flagsecurepro.ui;
+package cloud.aiths.disableflagsecurepro.ui;
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -11,7 +11,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 
-import com.oneplus15.flagsecurepro.Prefs;
+import cloud.aiths.disableflagsecurepro.Prefs;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -91,6 +91,7 @@ public final class DiagnosticsExporter {
             // Module info
             JSONObject mod = new JSONObject();
             mod.put("package", Prefs.MODULE_PKG);
+            mod.put("author", Prefs.AUTHOR);
             mod.put("version_label", Prefs.VERSION_LABEL);
             try {
                 PackageInfo pi = ctx.getPackageManager().getPackageInfo(Prefs.MODULE_PKG, 0);
