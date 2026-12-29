@@ -65,7 +65,11 @@ public final class DiagnosticsExporter {
             "com.oplus.screenshot.OplusScreenCapture$ScreenshotHardwareBuffer",
             "com.oplus.screenshot.OplusScreenCapture$CaptureArgs$Builder",
             "com.oplus.miragewindow.OplusMirageWindowManager",
-            "android.view.WindowManager"
+            "android.view.WindowManager",
+            "android.media.ISoundDose",
+            "android.media.ISoundDoseCallback",
+            "android.media.IVolumeController",
+            "com.oplus.media.OplusAudioManager"
     };
 
     private static final String[] OEM_PACKAGES = {
@@ -116,6 +120,9 @@ public final class DiagnosticsExporter {
             dev.put("oplus_rom_version", getSystemProperty("ro.build.version.oplusrom"));
             dev.put("miui_version", getSystemProperty("ro.miui.ui.version.name"));
             dev.put("oneui_version", getSystemProperty("ro.build.version.oneui"));
+            dev.put("audio_safemedia_bypass", getSystemProperty("audio.safemedia.bypass"));
+            dev.put("audio_safemedia_force", getSystemProperty("audio.safemedia.force"));
+            dev.put("audio_safemedia_csd_force", getSystemProperty("audio.safemedia.csd.force"));
             root.put("device", dev);
 
             // Xposed runtime state
@@ -160,7 +167,8 @@ public final class DiagnosticsExporter {
             alwaysOn.put("per_app_flag_secure_surfaceview");
             prefObj.put("always_on_core", alwaysOn);
             for (String key : Prefs.OPTIONAL_KEYS) {
-                prefObj.put(key, prefs == null || prefs.getBoolean(key, true));
+                boolean def = Prefs.defaultValueFor(key);
+                prefObj.put(key, prefs == null ? def : prefs.getBoolean(key, def));
             }
             root.put("preferences", prefObj);
 
@@ -179,6 +187,12 @@ public final class DiagnosticsExporter {
                             if ("android.view.WindowManager".equals(clsName)
                                     && !name.toLowerCase(Locale.ROOT).contains("screen")
                                     && !name.toLowerCase(Locale.ROOT).contains("secure")) {
+                                continue;
+                            }
+                            if ("com.oplus.media.OplusAudioManager".equals(clsName)
+                                    && !name.toLowerCase(Locale.ROOT).contains("safe")
+                                    && !name.toLowerCase(Locale.ROOT).contains("volume")
+                                    && !name.toLowerCase(Locale.ROOT).contains("csd")) {
                                 continue;
                             }
                             methods.add(name + "(" + m.getParameterCount() + ")");

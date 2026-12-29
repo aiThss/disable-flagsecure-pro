@@ -2,6 +2,18 @@
 
 All notable changes to **Disable FlagSecure Pro** (by **aiThs**) are documented in this file.
 
+## [1.5.0] - 2026-12-30
+
+### Added
+- **Optional Toggle `05` — Disable Safe Volume Warnings (Default OFF / Opt-In)**:
+  - Suppresses Android 14–17 Safe Media Volume & CSD hearing-dose warnings and prevents automatic volume lowering (headset plug/Bluetooth reconnect, 20h timer, RS2→RS1 dose lowering) via `SoundDoseHelper`, `SoundDoseHelper$1`, `AudioService`, `AudioService$VolumeController`, and ColorOS/OxygenOS `AudioServiceExtImpl` (`system_server`).
+  - Suppresses UI warning popups and screen wake/vibration in `com.android.systemui` (`Oplus SafetyWarningRepository`, `VolumeDialogImpl`, `SafetyWarningDialogDelegate`, and `CsdWarningDialogDelegate`).
+  - Fully live via `RemotePreferences` (zero extra Xposed scope needed — reuses `system` + `com.android.systemui`).
+- **Diagnostics Probe Expansion**: Added `android.media.ISoundDose`, `ISoundDoseCallback`, `IVolumeController`, `OplusAudioManager`, and `audio.safemedia.*` system properties to exported `.json` diagnostics.
+
+### Changed
+- **Per-Toggle Defaults**: `Prefs.defaultValueFor(key)` & `Reset Defaults` now respect opt-in defaults (`01`–`04` ON, `05` OFF).
+
 ## [1.4.0] - 2026-12-30
 
 ### Added

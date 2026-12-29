@@ -335,6 +335,9 @@ public class MainActivity extends Activity {
         addToggleRow(togglePanel, "04", Prefs.KEY_MEDIA_STEALTH,
                 "MediaStore & FileObserver Stealth",
                 "Blocks screenshot folder FileObserver & live MediaStore observers in user-scoped apps (gallery photo picker stays intact).");
+        addToggleRow(togglePanel, "05", Prefs.KEY_DISABLE_SAFE_VOLUME,
+                "Disable Safe Volume Warnings",
+                "Blocks headphone Safe Media Volume, CSD hearing-dose popups, and automatic volume lowering on wired & Bluetooth audio (default OFF).");
 
         root.addView(togglePanel, LiquidGlassUi.panelLp(this, 16));
 
@@ -424,7 +427,7 @@ public class MainActivity extends Activity {
         textCol.addView(tvDesc);
 
         Switch sw = LiquidGlassUi.makeStyledSwitch(this);
-        sw.setChecked(true);
+        sw.setChecked(Prefs.defaultValueFor(key));
         sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (activePrefs != null) {
                 activePrefs.edit().putBoolean(key, isChecked).apply();
@@ -444,18 +447,18 @@ public class MainActivity extends Activity {
     private void resetOptionalToggles() {
         if (activePrefs != null) {
             SharedPreferences.Editor ed = activePrefs.edit();
-            for (String k : Prefs.OPTIONAL_KEYS) ed.putBoolean(k, true);
+            for (String k : Prefs.OPTIONAL_KEYS) ed.putBoolean(k, Prefs.defaultValueFor(k));
             ed.apply();
         }
         syncSwitchesFromPrefs();
         updateHeroSummary();
-        Toast.makeText(this, "Restored all optional controls to ON", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Restored all optional controls to defaults", Toast.LENGTH_SHORT).show();
     }
 
     private void syncSwitchesFromPrefs() {
         if (activePrefs == null) return;
         for (Map.Entry<String, Switch> e : toggleSwitches.entrySet()) {
-            e.getValue().setChecked(activePrefs.getBoolean(e.getKey(), true));
+            e.getValue().setChecked(activePrefs.getBoolean(e.getKey(), Prefs.defaultValueFor(e.getKey())));
         }
     }
 

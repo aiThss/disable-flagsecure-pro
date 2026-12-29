@@ -1,5 +1,6 @@
 package cloud.aiths.disableflagsecurepro.xposed;
 
+import android.app.Dialog;
 import android.net.Uri;
 import android.os.Build;
 import android.view.WindowManager;
@@ -40,6 +41,7 @@ public final class HookEngine {
         ok += hookVirtualDisplayServer(bridge, cl);
         ok += hookRecentsServer(bridge, cl);
         ok += hookAntiDetectionServer(bridge, cl);
+        ok += hookSafeVolumeServer(bridge, cl);
         bridge.logInfo("=== system_server hooks complete: " + ok + " methods hooked ===");
     }
 
@@ -84,6 +86,12 @@ public final class HookEngine {
         deoptimizeByName(bridge, cl, "com.android.server.wm.WindowManagerService", "relayoutWindow");
         deoptimizeByName(bridge, cl, "com.android.server.wm.WindowState", "isSecureLocked");
         deoptimizeByName(bridge, cl, "com.android.server.wm.WindowState", "setSecureLocked");
+        deoptimizeByName(bridge, cl, "com.android.server.audio.SoundDoseHelper", "checkSafeMediaVolume");
+        deoptimizeByName(bridge, cl, "com.android.server.audio.SoundDoseHelper", "checkSafeMediaVolume_l");
+        deoptimizeByName(bridge, cl, "com.android.server.audio.SoundDoseHelper", "willDisplayWarningAfterCheckVolume");
+        deoptimizeByName(bridge, cl, "com.android.server.audio.SoundDoseHelper", "raiseVolumeDisplaySafeMediaVolume");
+        deoptimizeByName(bridge, cl, "com.android.server.audio.SoundDoseHelper", "enforceSafeMediaVolume");
+        deoptimizeByName(bridge, cl, "com.android.server.audio.SoundDoseHelper", "enforceSafeMediaVolumeIfActive");
 
         for (int i = 0; i < 25; i++) {
             Class<?> c1 = loadClass(cl, "com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda" + i);
@@ -547,6 +555,72 @@ public final class HookEngine {
     }
 
     // -------------------------------------------------------------------------
+    // 7b. Safe Media Volume & CSD Sound Dose Warning Bypass (Optional, Default OFF)
+    // -------------------------------------------------------------------------
+    private static int hookSafeVolumeServer(HookBridge bridge, ClassLoader cl) {
+        int count = 0;
+
+        HookBridge.MethodInterceptor returnFalseSafeVol = ctx ->
+                bridge.isEnabled(Prefs.KEY_DISABLE_SAFE_VOLUME, false) ? Boolean.FALSE : ctx.proceed();
+        HookBridge.MethodInterceptor returnTrueSafeVol = ctx ->
+                bridge.isEnabled(Prefs.KEY_DISABLE_SAFE_VOLUME, false) ? Boolean.TRUE : ctx.proceed();
+        HookBridge.MethodInterceptor noopSafeVol = ctx ->
+                bridge.isEnabled(Prefs.KEY_DISABLE_SAFE_VOLUME, false) ? null : ctx.proceed();
+
+        // Android 14-17 SoundDoseHelper (Safe Media Volume + CSD Sound Dose)
+        Class<?> sdh = loadClass(cl, "com.android.server.audio.SoundDoseHelper");
+        if (sdh != null) {
+            count += hookAll(bridge, sdh, "checkSafeMediaVolume", returnFalseSafeVol);
+            count += hookAll(bridge, sdh, "checkSafeMediaVolume_l", returnFalseSafeVol);
+            count += hookAll(bridge, sdh, "willDisplayWarningAfterCheckVolume", returnFalseSafeVol);
+            count += hookAll(bridge, sdh, "raiseVolumeDisplaySafeMediaVolume", returnFalseSafeVol);
+            count += hookAll(bridge, sdh, "enforceSafeMediaVolume", noopSafeVol);
+            count += hookAll(bridge, sdh, "enforceSafeMediaVolumeIfActive", noopSafeVol);
+            count += hookAll(bridge, sdh, "onLowerVolumeToRs1", noopSafeVol);
+            count += hookAll(bridge, sdh, "updateDoseAttenuation", noopSafeVol);
+            count += hookAll(bridge, sdh, "onCheckMusicActive", noopSafeVol);
+            count += hookAll(bridge, sdh, "scheduleMusicActiveCheck", noopSafeVol);
+            count += hookAll(bridge, sdh, "isCsdEnabled", returnFalseSafeVol);
+            count += hookAll(bridge, sdh, "updateSoundDoseRecords_l", noopSafeVol);
+            bridge.logInfo("[system_server] Hooked SoundDoseHelper (Safe Volume & CSD)");
+        }
+
+        // SoundDoseHelper$1 (ISoundDoseCallback$Stub: HAL momentary exposure & CSD threshold callbacks)
+        Class<?> sdhCb = loadClass(cl, "com.android.server.audio.SoundDoseHelper$1");
+        if (sdhCb != null) {
+            count += hookAll(bridge, sdhCb, "onMomentaryExposure", noopSafeVol);
+            count += hookAll(bridge, sdhCb, "onNewCsdValue", noopSafeVol);
+        }
+
+        // AudioService: direct RS1 lowering & legacy safe-volume fallbacks
+        Class<?> audioSvc = loadClass(cl, "com.android.server.audio.AudioService");
+        if (audioSvc != null) {
+            count += hookAll(bridge, audioSvc, "lowerVolumeToRs1", noopSafeVol);
+            count += hookAll(bridge, audioSvc, "postLowerVolumeToRs1", noopSafeVol);
+            count += hookAll(bridge, audioSvc, "isCsdEnabled", returnFalseSafeVol);
+            count += hookAll(bridge, audioSvc, "checkSafeMediaVolume", returnFalseSafeVol);
+            count += hookAll(bridge, audioSvc, "enforceSafeMediaVolume", noopSafeVol);
+        }
+
+        // AudioService$VolumeController: suppress safe volume & CSD warning IPC to SystemUI
+        Class<?> volCtrl = loadClass(cl, "com.android.server.audio.AudioService$VolumeController");
+        if (volCtrl != null) {
+            count += hookAll(bridge, volCtrl, "postDisplaySafeVolumeWarning", noopSafeVol);
+            count += hookAll(bridge, volCtrl, "postDisplayCsdWarning", noopSafeVol);
+        }
+
+        // ColorOS / OxygenOS AudioServiceExtImpl
+        Class<?> audioExt = loadClass(cl, "com.android.server.audio.AudioServiceExtImpl");
+        if (audioExt != null) {
+            count += hookAll(bridge, audioExt, "isNoNeedShowSafeVolumeDiag", returnTrueSafeVol);
+            count += hookAll(bridge, audioExt, "notifyA2dpSharingDeviceSafeMediaVolumeUpdate", noopSafeVol);
+            bridge.logInfo("[system_server] Hooked AudioServiceExtImpl (ColorOS Safe Volume)");
+        }
+
+        return count;
+    }
+
+    // -------------------------------------------------------------------------
     // 8. Package-Specific Hooks (OplusScreenRecorder, SystemUI, SecurePay)
     // -------------------------------------------------------------------------
     private static int hookOplusScreenRecorderExtras(HookBridge bridge, ClassLoader cl) {
@@ -565,6 +639,45 @@ public final class HookEngine {
             count += hookAll(bridge, detCtrl, "maybeNotifyOfScreenshot", ctx ->
                     bridge.isEnabled(Prefs.KEY_ANTI_DETECTION, true) ? Collections.emptyList() : ctx.proceed());
         }
+
+        // Safe Media Volume & CSD Warning UI suppression (Optional, Default OFF)
+        HookBridge.MethodInterceptor noopSafeVol = ctx ->
+                bridge.isEnabled(Prefs.KEY_DISABLE_SAFE_VOLUME, false) ? null : ctx.proceed();
+
+        // ColorOS / OxygenOS 17 SafetyWarningRepository (dialog + screen wake/vibration)
+        Class<?> oplusSafetyRepo = loadClass(cl, "com.oplus.systemui.volume.repository.SafetyWarningRepository");
+        if (oplusSafetyRepo != null) {
+            count += hookAll(bridge, oplusSafetyRepo, "showSafetyWarningH", noopSafeVol);
+            count += hookAll(bridge, oplusSafetyRepo, "turnOnScreenAndVibrate", noopSafeVol);
+            bridge.logInfo("[SystemUI] Hooked Oplus SafetyWarningRepository");
+        }
+
+        // AOSP / Android 14-16 VolumeDialogImpl fallback
+        Class<?> volDialogImpl = loadClass(cl, "com.android.systemui.volume.VolumeDialogImpl");
+        if (volDialogImpl != null) {
+            count += hookAll(bridge, volDialogImpl, "showSafetyWarningH", noopSafeVol);
+            count += hookAll(bridge, volDialogImpl, "showCsdWarningH", noopSafeVol);
+        }
+
+        // Android 16-17 SystemUI Volume Dialog Delegates: auto-dismiss immediately if triggered
+        HookBridge.AfterInterceptor dismissOnStart = (thisObj, args, result) -> {
+            if (bridge.isEnabled(Prefs.KEY_DISABLE_SAFE_VOLUME, false)
+                    && args != null && args.length > 0 && args[0] instanceof Dialog) {
+                try {
+                    ((Dialog) args[0]).dismiss();
+                } catch (Throwable ignored) {}
+            }
+            return result;
+        };
+        Class<?> safetyDelegate = loadClass(cl, "com.android.systemui.volume.SafetyWarningDialogDelegate");
+        if (safetyDelegate != null) {
+            count += hookAllAfter(bridge, safetyDelegate, "onStart", dismissOnStart);
+        }
+        Class<?> csdDelegate = loadClass(cl, "com.android.systemui.volume.CsdWarningDialogDelegate");
+        if (csdDelegate != null) {
+            count += hookAllAfter(bridge, csdDelegate, "onStart", dismissOnStart);
+        }
+
         return count;
     }
 
@@ -812,6 +925,29 @@ public final class HookEngine {
                     } catch (Throwable t) {
                         HOOKED_METHODS.remove(m);
                         bridge.logError("Failed hooking " + cls.getName() + "." + methodName, t);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            bridge.logError("Failed scanning " + cls.getName() + "." + methodName, t);
+        }
+        return hooked;
+    }
+
+    private static int hookAllAfter(HookBridge bridge, Class<?> cls, String methodName, HookBridge.AfterInterceptor interceptor) {
+        int hooked = 0;
+        try {
+            for (Method m : cls.getDeclaredMethods()) {
+                if (methodName.equals(m.getName())) {
+                    if (!HOOKED_METHODS.add(m)) {
+                        continue;
+                    }
+                    try {
+                        bridge.hookAfter(m, interceptor);
+                        hooked++;
+                    } catch (Throwable t) {
+                        HOOKED_METHODS.remove(m);
+                        bridge.logError("Failed post-hooking " + cls.getName() + "." + methodName, t);
                     }
                 }
             }

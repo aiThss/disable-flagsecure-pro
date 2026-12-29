@@ -41,7 +41,7 @@ Legacy `FLAG_SECURE` modules (such as DisableFlagSecure v5.0.1) silently break o
 
 ---
 
-## Architecture: Always-On Core + 4 Optional Controls
+## Architecture: Always-On Core + 5 Optional Controls
 
 ### Always-On Core Engine (Automatic)
 Essential bypasses run automatically with zero configuration clutter:
@@ -59,12 +59,13 @@ Essential bypasses run automatically with zero configuration clutter:
 | **02** | **Unblock Recents Thumbnails** | ON | Displays app previews in Recents instead of blacking them out. Disable if you want multitasking cards hidden for shoulder-surfing privacy. |
 | **03** | **Block Capture Callbacks (API 34/35+)** | ON | Suppresses `ScreenCaptureCallback` & `ScreenRecordingCallback` system-wide in `system_server` and `SystemUI`. |
 | **04** | **MediaStore & FileObserver Stealth** | ON | Suppresses screenshot-folder `FileObserver` & live `MediaStore` `ContentObserver` in user-scoped apps (keeps `ContentResolver.query()` intact so normal gallery photo picking works). |
+| **05** | **Disable Safe Volume Warnings** | OFF | Opt-in toggle that suppresses headphone Safe Media Volume dialogs, Android 14–17 CSD hearing-dose popups, ColorOS `SafetyWarningRepository` wake/vibration alerts, and automatic volume lowering on wired & Bluetooth audio (`SoundDoseHelper`, `AudioServiceExtImpl`, `SystemUI`). |
 
 ---
 
 ## Installation & Scope Setup
 
-1. Download **`DisableFlagSecurePro-v1.4.0.apk`** (package `cloud.aiths.disableflagsecurepro`) — and optionally **`FlagSecureTestSuite-v1.4.0.apk`** (`cloud.aiths.flagsecuretest`) — from [**Releases**](https://github.com/aiThss/disable-flagsecure-pro/releases).
+1. Download **`DisableFlagSecurePro-v1.5.0.apk`** (package `cloud.aiths.disableflagsecurepro`) — and optionally **`FlagSecureTestSuite-v1.5.0.apk`** (`cloud.aiths.flagsecuretest`) — from [**Releases**](https://github.com/aiThss/disable-flagsecure-pro/releases).
 2. Install the APK and open **Vector Manager** (or LSPosed Manager).
 3. Disable or uninstall any older conflicting `DisableFlagSecure` module (including pre-1.4.0 `com.oneplus15.flagsecurepro`).
 4. Enable **Disable FlagSecure Pro** and select the recommended **Core System Scope**:
