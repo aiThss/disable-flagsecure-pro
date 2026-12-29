@@ -53,7 +53,8 @@ public class MainActivity extends Activity {
     private volatile XposedService xposedService;
     private SharedPreferences activePrefs;
 
-    // Hero Pocket views
+    // Liquid Prism Hero views
+    private LiquidGlassUi.LiquidPrismHeroLayout heroCard;
     private TextView heroStatusPill;
     private TextView heroHeadline;
     private TextView heroSubtitle;
@@ -68,6 +69,7 @@ public class MainActivity extends Activity {
     private Button requestCoreScopeBtn;
     private Button browseAppsBtn;
     private TextView probeSummaryView;
+    private TextView lastExportView;
 
     private final Map<String, Switch> toggleSwitches = new LinkedHashMap<>();
 
@@ -139,7 +141,7 @@ public class MainActivity extends Activity {
         TextView appTitle = new TextView(this);
         appTitle.setText("Disable FlagSecure Pro");
         appTitle.setTextColor(LiquidGlassUi.INK);
-        appTitle.setTextSize(24f);
+        appTitle.setTextSize(23.5f);
         appTitle.setTypeface(Typeface.DEFAULT_BOLD);
         titleCol.addView(appTitle);
 
@@ -155,56 +157,53 @@ public class MainActivity extends Activity {
         root.addView(topBar);
 
         // ---------------------------------------------------------------------
-        // 1. Indigo Pocket Hero Card (new finance inspired + clear liquid glass buttons)
+        // 1. Liquid Prism Refractive Glass Hero Card (Concept #2)
         // ---------------------------------------------------------------------
-        LiquidGlassUi.HeroPocketLayout hero = new LiquidGlassUi.HeroPocketLayout(this);
+        heroCard = new LiquidGlassUi.LiquidPrismHeroLayout(this);
 
         LinearLayout heroTop = new LinearLayout(this);
         heroTop.setOrientation(LinearLayout.HORIZONTAL);
         heroTop.setGravity(Gravity.CENTER_VERTICAL);
         TextView heroLabel = new TextView(this);
-        heroLabel.setText("Xposed Protection Engine");
-        heroLabel.setTextColor(LiquidGlassUi.HERO_DIM);
-        heroLabel.setTextSize(13.5f);
+        heroLabel.setText("Protection Engine");
+        heroLabel.setTextColor(Color.argb(215, 255, 255, 255));
+        heroLabel.setTextSize(13f);
         heroLabel.setTypeface(Typeface.DEFAULT_BOLD);
         heroTop.addView(heroLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         heroStatusPill = LiquidGlassUi.makePillBadge(this, "WAITING", LiquidGlassUi.WARN_SOFT, LiquidGlassUi.WARN);
         heroTop.addView(heroStatusPill);
-        hero.addView(heroTop);
+        heroCard.addView(heroTop);
 
         heroHeadline = new TextView(this);
         heroHeadline.setTextColor(Color.WHITE);
-        heroHeadline.setTextSize(28f);
+        heroHeadline.setTextSize(26f);
         heroHeadline.setTypeface(Typeface.DEFAULT_BOLD);
-        heroHeadline.setPadding(0, dp(16), 0, dp(4));
-        hero.addView(heroHeadline);
+        heroHeadline.setPadding(0, dp(12), 0, dp(4));
+        heroCard.addView(heroHeadline);
 
         heroSubtitle = new TextView(this);
-        heroSubtitle.setTextColor(LiquidGlassUi.HERO_DIM);
-        heroSubtitle.setTextSize(13f);
+        heroSubtitle.setTextColor(Color.argb(200, 240, 244, 255));
+        heroSubtitle.setTextSize(12.8f);
         heroSubtitle.setPadding(0, 0, 0, dp(18));
-        hero.addView(heroSubtitle);
+        heroCard.addView(heroSubtitle);
 
-        // Clear glass action row (uniform 48dp height, 10dp gap, over Indigo background)
         LinearLayout heroActions = new LinearLayout(this);
         heroActions.setOrientation(LinearLayout.HORIZONTAL);
-
         heroAddAppBtn = LiquidGlassUi.makeClearGlassButton(this, "+ Add App", v -> openAppPickerDialog());
-        LinearLayout.LayoutParams btn1Lp = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        btn1Lp.rightMargin = dp(10);
-        heroActions.addView(heroAddAppBtn, btn1Lp);
+        LinearLayout.LayoutParams hlp1 = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        hlp1.rightMargin = dp(10);
+        heroActions.addView(heroAddAppBtn, hlp1);
+        heroActions.addView(LiquidGlassUi.makeClearGlassButton(this, "Quick Test", v -> launchTestApp()),
+                new LinearLayout.LayoutParams(0, dp(48), 1f));
+        heroCard.addView(heroActions);
 
-        Button heroTestBtn = LiquidGlassUi.makeClearGlassButton(this, "Quick Test", v -> launchTestApp());
-        heroActions.addView(heroTestBtn, new LinearLayout.LayoutParams(0, dp(48), 1f));
-        hero.addView(heroActions);
-
-        root.addView(hero, LiquidGlassUi.panelLp(this, 16));
+        root.addView(heroCard, LiquidGlassUi.panelLp(this, 16));
 
         // ---------------------------------------------------------------------
-        // 2. Runtime Overview Panel (2-col summary + Recommended Stack)
+        // 2. Runtime Overview Panel (Always-On Core Summary + Scope Counters)
         // ---------------------------------------------------------------------
-        root.addView(LiquidGlassUi.makeSectionHeader(this, "Runtime Overview", "Copy Report", v -> copyDiagnosticsToClipboard(true)));
+        root.addView(LiquidGlassUi.makeSectionHeader(this, "Runtime Overview", "Export JSON", v -> exportJsonDiagnostics(true)));
 
         LinearLayout overviewPanel = LiquidGlassUi.makePanel(this);
         LinearLayout metricsRow = new LinearLayout(this);
@@ -249,12 +248,12 @@ public class MainActivity extends Activity {
         metricFrameworkLine.setTextSize(13f);
         overviewPanel.addView(metricFrameworkLine);
 
-        TextView recStack = new TextView(this);
-        recStack.setText("Recommended Android 17 stack: Zygisk Next + JingMatrix Vector v2.2+ (libxposed API 101/102). Legacy Xposed API 82 fallback is bundled.");
-        recStack.setTextColor(LiquidGlassUi.MUTED);
-        recStack.setTextSize(12f);
-        recStack.setPadding(0, dp(6), 0, 0);
-        overviewPanel.addView(recStack);
+        TextView alwaysOnInfo = new TextView(this);
+        alwaysOnInfo.setText("Always-on core: Android 17 ScreenCaptureInternal, ColorOS 17 Privacy/Mirage, Sensitive OTP, VirtualDisplay & Per-App FLAG_SECURE.\nRecommended stack: Zygisk Next + JingMatrix Vector v2.2+ (API 101/102).");
+        alwaysOnInfo.setTextColor(LiquidGlassUi.MUTED);
+        alwaysOnInfo.setTextSize(12f);
+        alwaysOnInfo.setPadding(0, dp(6), 0, 0);
+        overviewPanel.addView(alwaysOnInfo);
 
         root.addView(overviewPanel, LiquidGlassUi.panelLp(this, 16));
 
@@ -266,7 +265,7 @@ public class MainActivity extends Activity {
         LinearLayout scopePanel = LiquidGlassUi.makePanel(this);
 
         TextView coreSub = new TextView(this);
-        coreSub.setText("SYSTEM & OEM HOOK TARGETS");
+        coreSub.setText("CORE SYSTEM & OEM TARGETS");
         coreSub.setTextColor(LiquidGlassUi.MUTED);
         coreSub.setTextSize(11f);
         coreSub.setTypeface(Typeface.DEFAULT_BOLD);
@@ -285,7 +284,7 @@ public class MainActivity extends Activity {
         scopePanel.addView(LiquidGlassUi.makeDivider(this));
 
         TextView userSub = new TextView(this);
-        userSub.setText("OPTIONAL PER-APP SCOPE (CLIENT STEALTH & MEDIASTORE)");
+        userSub.setText("OPTIONAL PER-APP SCOPE (MEDIASTORE & CLIENT STEALTH)");
         userSub.setTextColor(LiquidGlassUi.MUTED);
         userSub.setTextSize(11f);
         userSub.setTypeface(Typeface.DEFAULT_BOLD);
@@ -304,65 +303,65 @@ public class MainActivity extends Activity {
         root.addView(scopePanel, LiquidGlassUi.panelLp(this, 16));
 
         // ---------------------------------------------------------------------
-        // 4. 9 Live Protection Layers Panel
+        // 4. Optional Live Preferences (Only 4 meaningful user choices!)
         // ---------------------------------------------------------------------
-        root.addView(LiquidGlassUi.makeSectionHeader(this, "Protection Layers (Live)", "Enable All", v -> resetAllToggles()));
+        root.addView(LiquidGlassUi.makeSectionHeader(this, "Optional Controls (Live)", "Reset Defaults", v -> resetOptionalToggles()));
 
         LinearLayout togglePanel = LiquidGlassUi.makePanel(this);
         TextView liveHint = new TextView(this);
-        liveHint.setText("Applied immediately via RemotePreferences without rebooting once the module is active in system_server.");
+        liveHint.setText("Essential Android 17 & OEM bypasses run automatically. Toggle only behavior trade-offs below:");
         liveHint.setTextColor(LiquidGlassUi.MUTED);
         liveHint.setTextSize(12f);
         liveHint.setPadding(0, 0, 0, dp(8));
         togglePanel.addView(liveHint);
 
-        addToggleRow(togglePanel, "01", Prefs.KEY_CAPTURE_CORE,
-                "Android 17 & Oplus Capture Core",
-                "Hooks ScreenCaptureInternal$ScreenshotHardwareBuffer, CaptureArgs policies & OplusScreenCapture.");
-        addToggleRow(togglePanel, "02", Prefs.KEY_UNSECURE_SURFACE,
+        addToggleRow(togglePanel, "01", Prefs.KEY_UNSECURE_SURFACE,
                 "Root-Level Unsecure Surfaces",
-                "Enables getDisableSecureWindows and clears isSecureLocked/setSecureLocked for screencap & casting.");
-        addToggleRow(togglePanel, "03", Prefs.KEY_COLOROS_PRIVACY,
-                "ColorOS / OxygenOS 17 Privacy Stack",
-                "Bypasses OplusMirage Privacy, ScreenProtectionController, OplusWindowDumpUtils & SecurePay kill guard.");
-        addToggleRow(togglePanel, "04", Prefs.KEY_SENSITIVE_BYPASS,
-                "Sensitive Content & OTP Protection",
-                "Bypasses Android 15–17 SensitiveContentProtectionManagerService and SensitiveContentPackages.");
-        addToggleRow(togglePanel, "05", Prefs.KEY_VIRTUAL_DISPLAY,
-                "Screen Recording & VirtualDisplay",
-                "Forces secure capture flag on DisplayControl (2-arg & 6-arg + native) and VirtualDisplayAdapter.");
-        addToggleRow(togglePanel, "06", Prefs.KEY_RECENTS_PREVIEW,
-                "Recents Thumbnail Unblock",
-                "Prevents task overview blackout via ActivityRecord, ActivityClientController & Task.isSecure.");
-        addToggleRow(togglePanel, "07", Prefs.KEY_ANTI_DETECTION,
-                "Anti-Detection (API 34+ & 35+)",
-                "Blocks ScreenCaptureObserver and ScreenRecordingCallback directly in system_server & SystemUI.");
-        addToggleRow(togglePanel, "08", Prefs.KEY_CLIENT_HOOKS,
-                "Per-App Client Hooks",
-                "Safe client-side FLAG_SECURE & SurfaceView.setSecure strip for apps explicitly added to Scope.");
-        addToggleRow(togglePanel, "09", Prefs.KEY_MEDIA_STEALTH,
+                "Clears SurfaceFlinger secure flag for adb screencap, scrcpy & 3rd-party recorders. Turn off only if a DRM player complains.");
+        addToggleRow(togglePanel, "02", Prefs.KEY_RECENTS_PREVIEW,
+                "Unblock Recents Thumbnails",
+                "Shows app content in multitasking overview instead of blacking out private screens.");
+        addToggleRow(togglePanel, "03", Prefs.KEY_ANTI_DETECTION,
+                "Block Capture Callbacks (API 34/35+)",
+                "Suppresses system screenshot & screen-recording detection callbacks in system_server and SystemUI.");
+        addToggleRow(togglePanel, "04", Prefs.KEY_MEDIA_STEALTH,
                 "MediaStore & FileObserver Stealth",
-                "Suppresses screenshot folder FileObserver & MediaStore ContentObserver in scoped apps without breaking gallery picker.");
+                "Blocks screenshot folder FileObserver & live MediaStore observers in user-scoped apps (gallery photo picker stays intact).");
 
         root.addView(togglePanel, LiquidGlassUi.panelLp(this, 16));
 
         // ---------------------------------------------------------------------
-        // 5. ROM Diagnostics & Community Support Panel
+        // 5. Diagnostics Export (.json) & Bug Reporting (Fixed clean layout!)
         // ---------------------------------------------------------------------
-        root.addView(LiquidGlassUi.makeSectionHeader(this, "ROM Probe & Issue Reporting", null, null));
+        root.addView(LiquidGlassUi.makeSectionHeader(this, "Diagnostics & Bug Reports", null, null));
 
         LinearLayout diagPanel = LiquidGlassUi.makePanel(this);
         probeSummaryView = new TextView(this);
         probeSummaryView.setTextColor(LiquidGlassUi.MUTED);
         probeSummaryView.setTextSize(12f);
         probeSummaryView.setTypeface(Typeface.MONOSPACE);
-        probeSummaryView.setPadding(0, 0, 0, dp(14));
+        probeSummaryView.setPadding(0, 0, 0, dp(10));
         diagPanel.addView(probeSummaryView);
 
+        lastExportView = new TextView(this);
+        lastExportView.setTextColor(LiquidGlassUi.OK);
+        lastExportView.setTextSize(11.8f);
+        lastExportView.setTypeface(Typeface.MONOSPACE);
+        lastExportView.setVisibility(View.GONE);
+        lastExportView.setPadding(0, 0, 0, dp(10));
+        diagPanel.addView(lastExportView);
+
+        // Full-width primary action: Export JSON diagnostic file to Downloads + Share
+        Button exportJsonBtn = LiquidGlassUi.makePrimaryGlassButton(this, "Export Diagnostic Log (.json)", v -> exportJsonDiagnostics(true));
+        LinearLayout.LayoutParams expLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        expLp.bottomMargin = dp(10);
+        diagPanel.addView(exportJsonBtn, expLp);
+
+        // Clean 2-column secondary row with concise single-line labels (ZERO wrapping/clipping!)
         LinearLayout supportRow = new LinearLayout(this);
         supportRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button issueBtn = LiquidGlassUi.makePrimaryGlassButton(this, "Report Bug / Issue", v -> openGitHubIssue());
+        Button issueBtn = LiquidGlassUi.makeSoftGlassButton(this, "Report Issue", v -> openGitHubIssue());
         LinearLayout.LayoutParams issueLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
         issueLp.rightMargin = dp(10);
         supportRow.addView(issueBtn, issueLp);
@@ -372,7 +371,7 @@ public class MainActivity extends Activity {
         diagPanel.addView(supportRow);
 
         TextView footer = new TextView(this);
-        footer.setText("Disable FlagSecure Pro " + Prefs.VERSION_LABEL + " · GPL-3.0 License · github.com/aiThss/disable-flagsecure-pro\nFound a screen still blocked on your ROM? Tap 'Report Bug / Issue' — diagnostics are copied automatically.");
+        footer.setText("Disable FlagSecure Pro " + Prefs.VERSION_LABEL + " · GPL-3.0 License\nStill blocked on a screen? Export the .json file and attach it to a GitHub Issue.");
         footer.setTextColor(LiquidGlassUi.MUTED);
         footer.setTextSize(11.5f);
         footer.setPadding(0, dp(12), 0, 0);
@@ -422,7 +421,7 @@ public class MainActivity extends Activity {
             if (activePrefs != null) {
                 activePrefs.edit().putBoolean(key, isChecked).apply();
             }
-            updateHeroEnabledCount();
+            updateHeroSummary();
         });
         toggleSwitches.put(key, sw);
 
@@ -434,15 +433,15 @@ public class MainActivity extends Activity {
         parent.addView(row);
     }
 
-    private void resetAllToggles() {
+    private void resetOptionalToggles() {
         if (activePrefs != null) {
             SharedPreferences.Editor ed = activePrefs.edit();
-            for (String k : Prefs.ALL_KEYS) ed.putBoolean(k, true);
+            for (String k : Prefs.OPTIONAL_KEYS) ed.putBoolean(k, true);
             ed.apply();
         }
         syncSwitchesFromPrefs();
-        updateHeroEnabledCount();
-        Toast.makeText(this, "Enabled all 9 protection layers", Toast.LENGTH_SHORT).show();
+        updateHeroSummary();
+        Toast.makeText(this, "Restored all optional controls to ON", Toast.LENGTH_SHORT).show();
     }
 
     private void syncSwitchesFromPrefs() {
@@ -452,13 +451,13 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void updateHeroEnabledCount() {
-        int enabled = 0;
-        for (Switch sw : toggleSwitches.values()) {
-            if (sw.isChecked()) enabled++;
-        }
+    private void updateHeroSummary() {
         if (xposedService != null) {
-            heroHeadline.setText(enabled + " / " + Prefs.ALL_KEYS.size() + " Layers Active");
+            int optOn = 0;
+            for (Switch sw : toggleSwitches.values()) {
+                if (sw.isChecked()) optOn++;
+            }
+            heroHeadline.setText("Core Active · " + optOn + "/" + Prefs.OPTIONAL_KEYS.size() + " Extra");
         } else {
             heroHeadline.setText("Module Not Bound");
         }
@@ -470,9 +469,10 @@ public class MainActivity extends Activity {
         userScopeContainer.removeAllViews();
 
         if (svc != null) {
+            heroCard.setActiveTone(true);
             boolean hasRemote = (svc.getFrameworkProperties() & XposedService.PROP_CAP_REMOTE) != 0;
-            updatePill(heroStatusPill, "● ACTIVE", LiquidGlassUi.OK_SOFT, LiquidGlassUi.OK);
-            updateHeroEnabledCount();
+            updatePill(heroStatusPill, "● ACTIVE", Color.argb(185, 20, 60, 38), LiquidGlassUi.OK);
+            updateHeroSummary();
             heroSubtitle.setText(svc.getFrameworkName() + " " + svc.getFrameworkVersion()
                     + " · LibXposed API " + svc.getApiVersion()
                     + " · RemotePrefs " + (hasRemote ? "OK" : "Fallback"));
@@ -504,7 +504,7 @@ public class MainActivity extends Activity {
 
             if (userApps.isEmpty()) {
                 TextView empty = new TextView(this);
-                empty.setText("No extra user apps scoped. System hooks already unblock most screens; add specific apps below only if they run client-side MediaStore/FileObserver screenshot detection.");
+                empty.setText("No extra user apps scoped. Core system hooks already cover most apps; add specific apps only if they run MediaStore/FileObserver screenshot alerts.");
                 empty.setTextColor(LiquidGlassUi.MUTED);
                 empty.setTextSize(12.2f);
                 empty.setPadding(0, dp(4), 0, dp(4));
@@ -512,21 +512,21 @@ public class MainActivity extends Activity {
             } else {
                 PackageManager pm = getPackageManager();
                 for (String pkg : userApps) {
-                    String appLabel = resolveAppLabel(pm, pkg);
-                    userScopeContainer.addView(makeScopeRow(appLabel, pkg, true));
+                    userScopeContainer.addView(makeScopeRow(resolveAppLabel(pm, pkg), pkg, true));
                 }
             }
             heroAddAppBtn.setEnabled(true);
             browseAppsBtn.setEnabled(true);
         } else {
+            heroCard.setActiveTone(false);
             updatePill(heroStatusPill, "○ INACTIVE", LiquidGlassUi.WARN_SOFT, LiquidGlassUi.WARN);
             heroHeadline.setText("Module Not Bound");
-            heroSubtitle.setText("Enable in Vector / LSPosed Manager, select the 6 System scopes, and reboot. If you just soft-rebooted, swipe-close and reopen this app.");
+            heroSubtitle.setText("Enable in Vector / LSPosed Manager, select the 6 System scopes, and reboot. After a soft reboot, swipe-close and reopen this app.");
 
             metricSysCount.setText("— / 6");
             metricSysCount.setTextColor(LiquidGlassUi.WARN);
             metricAppCount.setText("—");
-            metricFrameworkLine.setText("XposedService not connected yet (requires Vector v2.1+ / LSPosed API 101+).");
+            metricFrameworkLine.setText("XposedService not connected yet (recommended: Zygisk Next + Vector v2.2+).");
 
             for (String p : Prefs.RECOMMENDED_SCOPE) {
                 coreScopeContainer.addView(makeScopeRow(p, null, false));
@@ -587,7 +587,42 @@ public class MainActivity extends Activity {
     }
 
     // -------------------------------------------------------------------------
-    // Generic Searchable Installed App Picker Dialog (Add Any App to Scope)
+    // Export Structured JSON Diagnostics (.json in Downloads + Share Sheet)
+    // -------------------------------------------------------------------------
+    private void exportJsonDiagnostics(boolean openShare) {
+        Toast.makeText(this, "Collecting ROM & hook diagnostics...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String json = DiagnosticsExporter.buildJsonReport(MainActivity.this, xposedService, activePrefs);
+            DiagnosticsExporter.ExportResult res = DiagnosticsExporter.exportToDownloads(
+                    MainActivity.this, "flagsecure-pro-report", json);
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("FlagSecurePro JSON", json));
+                }
+                if (res.uri != null) {
+                    lastExportView.setText("Saved: Download/" + res.fileName + " (JSON also copied)");
+                    lastExportView.setVisibility(View.VISIBLE);
+                    Toast.makeText(MainActivity.this, "Saved to Download/" + res.fileName, Toast.LENGTH_LONG).show();
+                    if (openShare) {
+                        DiagnosticsExporter.shareExportedJson(MainActivity.this, res);
+                    }
+                } else {
+                    lastExportView.setText("JSON copied to clipboard (file export note: " + res.error + ")");
+                    lastExportView.setVisibility(View.VISIBLE);
+                    Toast.makeText(MainActivity.this, "JSON copied to clipboard", Toast.LENGTH_LONG).show();
+                }
+            });
+        }).start();
+    }
+
+    private void openGitHubIssue() {
+        exportJsonDiagnostics(false);
+        openUrl(Prefs.GITHUB_ISSUES_URL);
+    }
+
+    // -------------------------------------------------------------------------
+    // Generic Searchable Installed App Picker Dialog (Lazy Icon Loading)
     // -------------------------------------------------------------------------
     private static final class AppEntry {
         final String label;
@@ -628,7 +663,7 @@ public class MainActivity extends Activity {
         container.addView(dTitle);
 
         TextView dSub = new TextView(this);
-        dSub.setText("Select apps that need client-side FLAG_SECURE or MediaStore/FileObserver screenshot stealth. Avoid scoping banking apps unless needed.");
+        dSub.setText("Select apps needing client-side FLAG_SECURE or MediaStore/FileObserver stealth. Avoid scoping banking apps unless needed.");
         dSub.setTextColor(LiquidGlassUi.MUTED);
         dSub.setTextSize(12f);
         dSub.setPadding(0, dp(4), 0, dp(12));
@@ -684,7 +719,7 @@ public class MainActivity extends Activity {
         cancelLp.rightMargin = dp(10);
         footer.addView(cancelBtn, cancelLp);
 
-        Button applyBtn = LiquidGlassUi.makePrimaryGlassButton(this, "Add Selected (0)", v -> {
+        Button applyBtn = LiquidGlassUi.makePrimaryGlassButton(this, "Add (0)", v -> {
             if (selectedPkgs.isEmpty()) {
                 Toast.makeText(this, "Select at least one app first", Toast.LENGTH_SHORT).show();
                 return;
@@ -751,7 +786,7 @@ public class MainActivity extends Activity {
                     cb.setOnCheckedChangeListener((b, checked) -> {
                         if (checked) selectedPkgs.add(entry.pkg);
                         else selectedPkgs.remove(entry.pkg);
-                        applyBtn.setText("Add Selected (" + selectedPkgs.size() + ")");
+                        applyBtn.setText("Add (" + selectedPkgs.size() + ")");
                     });
                     row.setOnClickListener(v -> cb.setChecked(!cb.isChecked()));
                     row.addView(cb);
@@ -787,7 +822,6 @@ public class MainActivity extends Activity {
         }
         dialog.show();
 
-        // Load installed packages asynchronously (lazy-load icons on render for <150ms open!)
         new Thread(() -> {
             PackageManager pm = getPackageManager();
             List<String> curScope = svc.getScope();
@@ -866,10 +900,6 @@ public class MainActivity extends Activity {
     }
 
     private void runRomProbe() {
-        probeSummaryView.setText(buildRomProbeText());
-    }
-
-    private String buildRomProbeText() {
         String[][] checks = {
                 {"android.window.ScreenCaptureInternal", "A17 ScreenCaptureInternal"},
                 {"android.window.ScreenCaptureInternal$ScreenshotHardwareBuffer", "A17 ScreenshotHardwareBuffer"},
@@ -883,44 +913,7 @@ public class MainActivity extends Activity {
             boolean exists = classExists(row[0]);
             sb.append(exists ? "[FOUND]  " : "[ABSENT] ").append(row[1]).append("\n");
         }
-        return sb.toString().trim();
-    }
-
-    private String buildFullDiagnosticsReport() {
-        XposedService svc = xposedService;
-        StringBuilder sb = new StringBuilder();
-        sb.append("### Disable FlagSecure Pro Diagnostics\n");
-        sb.append("- Module: ").append(Prefs.VERSION_LABEL).append(" (`").append(Prefs.MODULE_PKG).append("`)\n");
-        sb.append("- Device: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL)
-                .append(" (`").append(Build.DEVICE).append("`)\n");
-        sb.append("- Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
-        sb.append("- Build: `").append(Build.DISPLAY).append("`\n");
-        if (svc != null) {
-            sb.append("- Framework: ").append(svc.getFrameworkName()).append(" ").append(svc.getFrameworkVersion())
-                    .append(" (code ").append(svc.getFrameworkVersionCode()).append(", API ").append(svc.getApiVersion()).append(")\n");
-            List<String> sc = svc.getScope();
-            sb.append("- Active Scope (").append(sc != null ? sc.size() : 0).append("): ").append(sc).append("\n");
-        } else {
-            sb.append("- Framework: Not bound\n");
-        }
-        sb.append("- ROM Class Probe:\n```\n").append(buildRomProbeText()).append("\n```\n");
-        return sb.toString();
-    }
-
-    private void copyDiagnosticsToClipboard(boolean showToast) {
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("FlagSecurePro Diagnostics", buildFullDiagnosticsReport()));
-            if (showToast) {
-                Toast.makeText(this, "Diagnostics copied to clipboard", Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
-
-    private void openGitHubIssue() {
-        copyDiagnosticsToClipboard(false);
-        Toast.makeText(this, "Diagnostics copied — paste into your GitHub Issue!", Toast.LENGTH_LONG).show();
-        openUrl(Prefs.GITHUB_ISSUES_URL);
+        probeSummaryView.setText(sb.toString().trim());
     }
 
     private void openUrl(String url) {
@@ -945,7 +938,7 @@ public class MainActivity extends Activity {
         try {
             Class.forName(name, false, getClassLoader());
             return true;
-        } catch (Throwable t) {
+        } catch (Throwable ignored) {
             return false;
         }
     }

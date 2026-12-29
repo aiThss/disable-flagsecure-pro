@@ -4,6 +4,11 @@ dist/
 *.idsig
 *.keystore
 *.jks
+*.bat
+HANDOFF.md
+scripts/verify_capture.ps1
+scripts/check_logs.ps1
+module/libs/*.aar
 local.properties
 .gradle/
 build/

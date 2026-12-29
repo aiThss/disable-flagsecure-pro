@@ -6,19 +6,20 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Tip: Tap **Report Bug / Issue** inside **Disable FlagSecure Pro** to automatically copy your device & ROM diagnostics to clipboard.
+        Tip: Open **Disable FlagSecure Pro** → tap **Export Diagnostic Log (.json)** to save `Download/flagsecure-pro-report-*.json`, then drag-and-drop the `.json` file below or paste its contents!
 
   - type: textarea
     id: diagnostics
     attributes:
-      label: Diagnostics Output (from Module or Test App)
-      description: Paste the Markdown diagnostics copied from the app's "Copy Report" / "Report Bug" button.
+      label: Exported JSON Diagnostic Report (Attach .json file or paste here)
+      description: Drag-and-drop `flagsecure-pro-report-*.json` here or paste the JSON copied to your clipboard.
       placeholder: |
-        ### Disable FlagSecure Pro Diagnostics
-        - Module: v1.2.0
-        - Device: ...
-        - Android: ...
-        - Framework: Vector 2.2 (API 102)
+        {
+          "schema_version": 1,
+          "device": { ... },
+          "xposed": { ... },
+          "rom_class_probe": { ... }
+        }
     validations:
       required: true
 
@@ -50,10 +51,3 @@ body:
       description: Describe whether the screenshot is black, blocked by an OS toast, or triggers an in-app screenshot alert.
     validations:
       required: true
-
-  - type: textarea
-    id: logs
-    attributes:
-      label: Relevant Logs (Optional)
-      description: Output of `logcat -d -s FlagSecureA17:*` or Vector module logs.
-      render: shell

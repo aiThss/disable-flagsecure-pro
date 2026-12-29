@@ -4,14 +4,17 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -23,33 +26,29 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 /**
- * Native Android translation of the "Indigo Pocket" (new finance) + Liquid Glass UI design system.
- * Strictly honors subtle local tactile feedback (no full-screen waves or viewport distortion).
+ * Native Android Liquid Glass + Liquid Prism design system.
+ * Clean neutral dark surfaces (#101010 / #1B1B1B), refractive Liquid Prism hero card,
+ * uniform 48dp single-line glass pills, and subtle local 0.975 spring press feedback
+ * (strictly zero full-screen wave/ripple).
  */
 public final class LiquidGlassUi {
 
-    // Palette tokens matching new finance (.dark)
     public static final int BG = Color.parseColor("#101010");
     public static final int SURFACE = Color.parseColor("#1B1B1B");
     public static final int RAISED = Color.parseColor("#282828");
-    public static final int LINE = Color.parseColor("#363636");
-    public static final int EDGE = Color.parseColor("#5A5A5A");
+    public static final int LINE = Color.parseColor("#343434");
+    public static final int EDGE = Color.parseColor("#555555");
     public static final int INK = Color.parseColor("#F5F5F5");
-    public static final int MUTED = Color.parseColor("#B2B2B2");
-
-    public static final int HERO_TOP = Color.parseColor("#3D4BB3");
-    public static final int HERO_BOTTOM = Color.parseColor("#2C378C");
-    public static final int HERO_DIM = Color.parseColor("#CFD5FA");
-    public static final int THREAD = Color.parseColor("#F2B233");
+    public static final int MUTED = Color.parseColor("#B0B0B0");
 
     public static final int FILL = Color.parseColor("#4656C6");
-    public static final int FILL_TOP = Color.parseColor("#5768D8");
+    public static final int FILL_TOP = Color.parseColor("#5B6CE0");
     public static final int ACCENT = Color.parseColor("#A9BCFF");
-    public static final int ACCENT_SOFT = Color.parseColor("#2F3B82");
-    public static final int ON_ACCENT_SOFT = Color.parseColor("#DBE2FF");
+    public static final int ACCENT_SOFT = Color.parseColor("#2B3675");
+    public static final int ON_ACCENT_SOFT = Color.parseColor("#DCE3FF");
 
     public static final int OK = Color.parseColor("#63D67C");
-    public static final int OK_SOFT = Color.parseColor("#173321");
+    public static final int OK_SOFT = Color.parseColor("#163622");
     public static final int WARN = Color.parseColor("#FFC56E");
     public static final int WARN_SOFT = Color.parseColor("#3B2D12");
     public static final int DANGER = Color.parseColor("#FF7F78");
@@ -64,66 +63,117 @@ public final class LiquidGlassUi {
     }
 
     /**
-     * Signature Indigo Pocket Hero container: square-ish top corners (16dp), deep rounded bottom (38dp),
-     * and stitched saffron-gold inset outline + mouth seam line.
+     * Concept #2 — Liquid Prism Refractive Glass Hero Card:
+     * Frosted translucent dark glass sitting over two soft radial chromatic orbs
+     * (Cobalt Indigo top-left + Emerald Teal / Amber bottom-right) with top-weighted specular glass rim.
      */
-    public static final class HeroPocketLayout extends LinearLayout {
-        private final Paint stitchPaint;
-        private final RectF rect = new RectF();
-        private final Path borderPath = new Path();
-        private final float topR;
-        private final float botR;
-        private final float inset;
-        private final float seamY;
+    public static final class LiquidPrismHeroLayout extends LinearLayout {
+        private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb1Paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb2Paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint frostPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint topSheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bounds = new RectF();
+        private final RectF borderRect = new RectF();
+        private final Path clipPath = new Path();
+        private final float radius;
+        private final float strokeW;
 
-        public HeroPocketLayout(Context ctx) {
+        private boolean activeTone = true;
+        private int lastW = -1;
+        private int lastH = -1;
+
+        public LiquidPrismHeroLayout(Context ctx) {
             super(ctx);
             setOrientation(VERTICAL);
             setWillNotDraw(false);
-            topR = dp(ctx, 16);
-            botR = dp(ctx, 36);
-            inset = dp(ctx, 9);
-            seamY = dp(ctx, 46);
+            radius = dp(ctx, 28);
+            strokeW = Math.max(2f, dp(ctx, 1) * 1.15f);
 
-            GradientDrawable bg = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{HERO_TOP, HERO_BOTTOM});
-            bg.setCornerRadii(new float[]{topR, topR, topR, topR, botR, botR, botR, botR});
-            bg.setStroke(dp(ctx, 1), Color.argb(55, 255, 255, 255));
-            setBackground(bg);
-            setElevation(dp(ctx, 8));
-            setPadding(dp(ctx, 22), dp(ctx, 16), dp(ctx, 22), dp(ctx, 24));
+            basePaint.setColor(Color.parseColor("#141720"));
+            frostPaint.setColor(Color.argb(18, 255, 255, 255));
+            borderPaint.setStyle(Paint.Style.STROKE);
+            borderPaint.setStrokeWidth(strokeW);
 
-            stitchPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            stitchPaint.setStyle(Paint.Style.STROKE);
-            stitchPaint.setColor(Color.argb(210, 242, 178, 51)); // #F2B233
-            stitchPaint.setStrokeWidth(dp(ctx, 1) * 1.4f);
-            stitchPaint.setStrokeCap(Paint.Cap.ROUND);
-            stitchPaint.setPathEffect(new DashPathEffect(new float[]{dp(ctx, 6), dp(ctx, 5)}, 0f));
+            setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 20));
+            setElevation(dp(ctx, 6));
+        }
+
+        public void setActiveTone(boolean active) {
+            if (this.activeTone != active) {
+                this.activeTone = active;
+                lastW = -1; // Force shader rebuild
+                invalidate();
+            }
+        }
+
+        private void rebuildShaders(int w, int h) {
+            lastW = w;
+            lastH = h;
+            bounds.set(0f, 0f, w, h);
+            float half = strokeW * 0.5f;
+            borderRect.set(half, half, w - half, h - half);
+            clipPath.reset();
+            clipPath.addRoundRect(bounds, radius, radius, Path.Direction.CW);
+
+            // Top-left Cobalt Indigo orb
+            float r1 = Math.max(w * 0.62f, h * 0.95f);
+            orb1Paint.setShader(new RadialGradient(
+                    w * 0.14f, h * 0.08f, r1,
+                    new int[]{Color.argb(185, 78, 102, 232), Color.argb(72, 78, 102, 232), Color.TRANSPARENT},
+                    new float[]{0f, 0.48f, 1f},
+                    Shader.TileMode.CLAMP));
+
+            // Bottom-right Emerald Teal (when active) or Warm Amber (when inactive) orb
+            int orb2Center = activeTone ? Color.argb(145, 35, 196, 146) : Color.argb(135, 235, 168, 56);
+            int orb2Mid = activeTone ? Color.argb(52, 35, 196, 146) : Color.argb(46, 235, 168, 56);
+            float r2 = Math.max(w * 0.58f, h * 0.90f);
+            orb2Paint.setShader(new RadialGradient(
+                    w * 0.88f, h * 0.96f, r2,
+                    new int[]{orb2Center, orb2Mid, Color.TRANSPARENT},
+                    new float[]{0f, 0.50f, 1f},
+                    Shader.TileMode.CLAMP));
+
+            // Top glass specular sheen
+            topSheenPaint.setShader(new LinearGradient(
+                    0f, 0f, 0f, h * 0.42f,
+                    Color.argb(38, 255, 255, 255), Color.TRANSPARENT,
+                    Shader.TileMode.CLAMP));
+
+            // Top-weighted bright glass rim stroke
+            borderPaint.setShader(new LinearGradient(
+                    0f, 0f, 0f, h,
+                    new int[]{Color.argb(105, 255, 255, 255), Color.argb(42, 255, 255, 255), Color.argb(30, 255, 255, 255)},
+                    new float[]{0f, 0.45f, 1f},
+                    Shader.TileMode.CLAMP));
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float w = getWidth();
-            float h = getHeight();
-            if (w <= inset * 2 || h <= inset * 2) return;
-
-            rect.set(inset, inset, w - inset, h - inset);
-            float tr = Math.max(4f, topR - inset * 0.6f);
-            float br = Math.max(8f, botR - inset * 0.7f);
-            borderPath.reset();
-            borderPath.addRoundRect(rect, new float[]{tr, tr, tr, tr, br, br, br, br}, Path.Direction.CW);
-            canvas.drawPath(borderPath, stitchPaint);
-
-            // Subtle horizontal pocket seam under header row
-            if (h > seamY + dp(getContext(), 20)) {
-                canvas.drawLine(inset + dp(getContext(), 4), seamY, w - inset - dp(getContext(), 4), seamY, stitchPaint);
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) {
+                super.onDraw(canvas);
+                return;
             }
+            if (w != lastW || h != lastH) {
+                rebuildShaders(w, h);
+            }
+            int save = canvas.save();
+            canvas.clipPath(clipPath);
+            canvas.drawRect(bounds, basePaint);
+            canvas.drawRect(bounds, orb1Paint);
+            canvas.drawRect(bounds, orb2Paint);
+            canvas.drawRect(bounds, frostPaint);
+            canvas.drawRect(bounds, topSheenPaint);
+            canvas.restoreToCount(save);
+
+            canvas.drawRoundRect(borderRect, radius, radius, borderPaint);
+            super.onDraw(canvas);
         }
     }
 
-    /** Elevated dark panel (22dp radius, subtle inner specular top border). */
     public static LinearLayout makePanel(Context ctx) {
         LinearLayout panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -150,47 +200,22 @@ public final class LiquidGlassUi {
         return layer;
     }
 
-    /**
-     * Liquid Glass Pill Button — uniform 48dp height, 24dp pill corners, specular top rim,
-     * and local 0.975 spring press animation (no full-screen wave).
-     */
+    /** Clear frosted Liquid Glass pill button (for placement over chromatic Liquid Prism hero). */
     public static Button makeClearGlassButton(Context ctx, String text, View.OnClickListener listener) {
-        Button btn = new Button(ctx);
-        btn.setText(text);
-        btn.setTextColor(Color.WHITE);
-        btn.setAllCaps(false);
-        btn.setTextSize(14f);
-        btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setMinimumHeight(dp(ctx, 48));
-        btn.setMinHeight(dp(ctx, 48));
-        btn.setGravity(Gravity.CENTER);
-        btn.setPadding(dp(ctx, 18), dp(ctx, 10), dp(ctx, 18), dp(ctx, 10));
-
+        Button btn = createBaseGlassButton(ctx, text, Color.WHITE, listener);
         int r = dp(ctx, 24);
         GradientDrawable glass = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(66, 255, 255, 255), Color.argb(34, 255, 255, 255)});
+                new int[]{Color.argb(66, 255, 255, 255), Color.argb(28, 255, 255, 255)});
         glass.setCornerRadius(r);
         glass.setStroke(dp(ctx, 1), Color.argb(95, 255, 255, 255));
         btn.setBackground(glass);
-        btn.setStateListAnimator(null);
-        attachPressMotion(btn);
-        btn.setOnClickListener(listener);
         return btn;
     }
 
+    /** Tinted Liquid Glass pill button (for placement over flat #1B1B1B panels). */
     public static Button makeTintedGlassButton(Context ctx, String text, int topColor, int bottomColor, int textColor, View.OnClickListener listener) {
-        Button btn = new Button(ctx);
-        btn.setText(text);
-        btn.setTextColor(textColor);
-        btn.setAllCaps(false);
-        btn.setTextSize(14f);
-        btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setMinimumHeight(dp(ctx, 48));
-        btn.setMinHeight(dp(ctx, 48));
-        btn.setGravity(Gravity.CENTER);
-        btn.setPadding(dp(ctx, 18), dp(ctx, 10), dp(ctx, 18), dp(ctx, 10));
-
+        Button btn = createBaseGlassButton(ctx, text, textColor, listener);
         int r = dp(ctx, 24);
         GradientDrawable base = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
@@ -200,12 +225,28 @@ public final class LiquidGlassUi {
 
         GradientDrawable topRim = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(36, 255, 255, 255), Color.TRANSPARENT});
+                new int[]{Color.argb(34, 255, 255, 255), Color.TRANSPARENT});
         topRim.setCornerRadius(r);
 
         LayerDrawable layer = new LayerDrawable(new Drawable[]{base, topRim});
         layer.setLayerInset(1, dp(ctx, 1), dp(ctx, 1), dp(ctx, 1), dp(ctx, 22));
         btn.setBackground(layer);
+        return btn;
+    }
+
+    private static Button createBaseGlassButton(Context ctx, String text, int textColor, View.OnClickListener listener) {
+        Button btn = new Button(ctx);
+        btn.setText(text);
+        btn.setTextColor(textColor);
+        btn.setAllCaps(false);
+        btn.setTextSize(13.5f);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setSingleLine(true);
+        btn.setEllipsize(TextUtils.TruncateAt.END);
+        btn.setMinimumHeight(dp(ctx, 48));
+        btn.setMinHeight(dp(ctx, 48));
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(dp(ctx, 12), 0, dp(ctx, 12), 0);
         btn.setStateListAnimator(null);
         attachPressMotion(btn);
         btn.setOnClickListener(listener);
@@ -237,7 +278,6 @@ public final class LiquidGlassUi {
         });
     }
 
-    /** 14dp rounded badge tile matching new finance's .tile aesthetic. */
     public static TextView makeGlyphTile(Context ctx, String glyph, int bgColor, int fgColor) {
         TextView tv = new TextView(ctx);
         tv.setText(glyph);
@@ -255,7 +295,6 @@ public final class LiquidGlassUi {
         return tv;
     }
 
-    /** Compact status pill badge. */
     public static TextView makePillBadge(Context ctx, String text, int bgColor, int fgColor) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
@@ -270,7 +309,6 @@ public final class LiquidGlassUi {
         return tv;
     }
 
-    /** Section header row with optional trailing text action button. */
     public static LinearLayout makeSectionHeader(Context ctx, String title, String actionLabel, View.OnClickListener action) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);

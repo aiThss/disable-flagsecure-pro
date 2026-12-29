@@ -3,16 +3,19 @@ package com.oneplus15.flagsecuretest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -25,6 +28,7 @@ import android.os.FileObserver;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -40,7 +44,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.File;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -53,20 +61,15 @@ public class MainActivity extends Activity {
     private static final String MODULE_PKG = "com.oneplus15.flagsecurepro";
     private static final String ISSUES_URL = "https://github.com/aiThss/disable-flagsecure-pro/issues/new?template=bug_report.yml";
 
-    // Design tokens matching new finance + Liquid Glass
     private static final int BG = Color.parseColor("#101010");
     private static final int SURFACE = Color.parseColor("#1B1B1B");
     private static final int RAISED = Color.parseColor("#282828");
-    private static final int LINE = Color.parseColor("#363636");
     private static final int INK = Color.parseColor("#F5F5F5");
-    private static final int MUTED = Color.parseColor("#B2B2B2");
-    private static final int HERO_TOP = Color.parseColor("#3D4BB3");
-    private static final int HERO_BOTTOM = Color.parseColor("#2C378C");
-    private static final int HERO_DIM = Color.parseColor("#CFD5FA");
-    private static final int FILL_TOP = Color.parseColor("#5768D8");
+    private static final int MUTED = Color.parseColor("#B0B0B0");
+    private static final int FILL_TOP = Color.parseColor("#5B6CE0");
     private static final int FILL = Color.parseColor("#4656C6");
     private static final int OK = Color.parseColor("#63D67C");
-    private static final int OK_SOFT = Color.parseColor("#173321");
+    private static final int OK_SOFT = Color.parseColor("#163622");
     private static final int WARN = Color.parseColor("#FFC56E");
     private static final int WARN_SOFT = Color.parseColor("#3B2D12");
     private static final int DANGER = Color.parseColor("#FF7F78");
@@ -84,6 +87,7 @@ public class MainActivity extends Activity {
     private int fileObserverCount = 0;
     private int lastRecordingState = -1;
 
+    private LiquidPrismView heroView;
     private TextView heroPill;
     private TextView statusView;
     private TextView detectionView;
@@ -166,55 +170,55 @@ public class MainActivity extends Activity {
         for (int c : colors) {
             View v = new View(this);
             v.setBackgroundColor(c);
-            colorBar.addView(v, new LinearLayout.LayoutParams(0, dp(26), 1f));
+            colorBar.addView(v, new LinearLayout.LayoutParams(0, dp(24), 1f));
         }
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         barLp.bottomMargin = dp(14);
         root.addView(colorBar, barLp);
 
-        // Indigo Pocket Hero Card
-        HeroPocketView hero = new HeroPocketView(this);
+        // Liquid Prism Refractive Glass Hero Card (Concept #2)
+        heroView = new LiquidPrismView(this);
         LinearLayout heroTop = new LinearLayout(this);
         heroTop.setOrientation(LinearLayout.HORIZONTAL);
         heroTop.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView heroTag = new TextView(this);
-        heroTag.setText("7-in-1 Capture Verification Suite");
-        heroTag.setTextColor(HERO_DIM);
+        heroTag.setText("7-in-1 Capture Verification");
+        heroTag.setTextColor(Color.argb(215, 255, 255, 255));
         heroTag.setTextSize(13f);
         heroTag.setTypeface(Typeface.DEFAULT_BOLD);
         heroTop.addView(heroTag, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        heroPill = makePill("STEALTH OK", OK_SOFT, OK);
+        heroPill = makePill("STEALTH OK", Color.argb(185, 20, 60, 38), OK);
         heroTop.addView(heroPill);
-        hero.addView(heroTop);
+        heroView.addView(heroTop);
 
         TextView title = new TextView(this);
         title.setText("FlagSecure Test Suite");
         title.setTextColor(Color.WHITE);
         title.setTextSize(24f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setPadding(0, dp(14), 0, dp(2));
-        hero.addView(title);
+        title.setPadding(0, dp(10), 0, dp(2));
+        heroView.addView(title);
 
         TextView subtitle = new TextView(this);
         subtitle.setText("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · "
-                + Build.MANUFACTURER + " " + Build.MODEL + "\nTake a screenshot or screen recording now to verify bypass.");
-        subtitle.setTextColor(HERO_DIM);
+                + Build.MANUFACTURER + " " + Build.MODEL + "\nTake a screenshot or recording now to verify bypass.");
+        subtitle.setTextColor(Color.argb(200, 240, 244, 255));
         subtitle.setTextSize(12.5f);
         subtitle.setPadding(0, 0, 0, dp(14));
-        hero.addView(subtitle);
+        heroView.addView(subtitle);
 
         LinearLayout heroBtns = new LinearLayout(this);
         heroBtns.setOrientation(LinearLayout.HORIZONTAL);
         Button openModBtn = makeClearGlassBtn("Open Module", v -> openModuleApp());
-        LinearLayout.LayoutParams hlp1 = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        LinearLayout.LayoutParams hlp1 = new LinearLayout.LayoutParams(0, dp(48), 1f);
         hlp1.rightMargin = dp(10);
         heroBtns.addView(openModBtn, hlp1);
-        heroBtns.addView(makeClearGlassBtn("Copy Report", v -> copyTestReport()), new LinearLayout.LayoutParams(0, dp(46), 1f));
-        hero.addView(heroBtns);
+        heroBtns.addView(makeClearGlassBtn("Export JSON", v -> exportJsonReport(true)), new LinearLayout.LayoutParams(0, dp(48), 1f));
+        heroView.addView(heroBtns);
 
-        root.addView(hero, panelLp(14));
+        root.addView(heroView, panelLp(14));
 
         // Panel 1: Active Protection Flags + Sensitive OTP View
         LinearLayout statePanel = makePanel();
@@ -230,7 +234,7 @@ public class MainActivity extends Activity {
         TextView secretBox = new TextView(this);
         secretBox.setText("SENSITIVE OTP TEST: 849-201 · VISIBLE = PASS");
         secretBox.setTextColor(Color.parseColor("#FEF08A"));
-        secretBox.setTextSize(14.5f);
+        secretBox.setTextSize(14f);
         secretBox.setTypeface(Typeface.DEFAULT_BOLD);
         secretBox.setGravity(Gravity.CENTER);
         GradientDrawable otpBg = new GradientDrawable();
@@ -282,7 +286,7 @@ public class MainActivity extends Activity {
         checkPanel.addView(checklistView);
         root.addView(checkPanel, panelLp(14));
 
-        // Panel 5: Quick Preset Controls (uniform 48dp tinted glass pills, 8dp gap)
+        // Panel 5: Quick Preset Controls (uniform 48dp single-line glass pills, 10dp gap)
         LinearLayout ctrlPanel = makePanel();
         TextView ctrlTitle = new TextView(this);
         ctrlTitle.setText("Quick Test Presets");
@@ -293,33 +297,33 @@ public class MainActivity extends Activity {
         ctrlPanel.addView(ctrlTitle);
 
         LinearLayout row1 = makeRow();
-        row1.addView(makePrimaryGlassBtn("ALL 7 ON", v -> restartWith(true, true, true, true)), halfBtnLp(true));
-        row1.addView(makeSoftGlassBtn("FLAG_SECURE ONLY", v -> restartWith(true, false, false, false)), halfBtnLp(false));
+        row1.addView(makePrimaryGlassBtn("All 7 On", v -> restartWith(true, true, true, true)), halfBtnLp(true));
+        row1.addView(makeSoftGlassBtn("FLAG_SECURE", v -> restartWith(true, false, false, false)), halfBtnLp(false));
         ctrlPanel.addView(row1);
 
         LinearLayout row2 = makeRow();
-        row2.addView(makeSoftGlassBtn("SURFACE ONLY", v -> restartWith(false, true, false, false)), halfBtnLp(true));
-        row2.addView(makeSoftGlassBtn("SENSITIVE ONLY", v -> restartWith(false, false, false, true)), halfBtnLp(false));
-        ctrlPanel.addView(row2, topGapLp(8));
+        row2.addView(makeSoftGlassBtn("SurfaceView", v -> restartWith(false, true, false, false)), halfBtnLp(true));
+        row2.addView(makeSoftGlassBtn("Sensitive OTP", v -> restartWith(false, false, false, true)), halfBtnLp(false));
+        ctrlPanel.addView(row2, topGapLp(10));
 
         LinearLayout row3 = makeRow();
-        row3.addView(makeSoftGlassBtn("CONTROL (OFF)", v -> restartWith(false, false, false, false)), halfBtnLp(true));
-        row3.addView(makeSoftGlassBtn("RESET COUNTERS", v -> {
+        row3.addView(makeSoftGlassBtn("Control (Off)", v -> restartWith(false, false, false, false)), halfBtnLp(true));
+        row3.addView(makeSoftGlassBtn("Reset Hits", v -> {
             screenshotCallbackCount = 0;
             recordingCallbackCount = 0;
             mediaObserverCount = 0;
             fileObserverCount = 0;
             updateLabels();
         }), halfBtnLp(false));
-        ctrlPanel.addView(row3, topGapLp(8));
+        ctrlPanel.addView(row3, topGapLp(10));
 
-        Button issueBtn = makeSoftGlassBtn("Still Blocked? Report Bug on GitHub", v -> {
-            copyTestReport();
+        Button issueBtn = makePrimaryGlassBtn("Export JSON & Report Issue", v -> {
+            exportJsonReport(false);
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES_URL)));
             } catch (Throwable ignored) {}
         });
-        ctrlPanel.addView(issueBtn, topGapLp(10));
+        ctrlPanel.addView(issueBtn, topGapLp(12));
         root.addView(ctrlPanel, panelLp(8));
 
         scroll.addView(root);
@@ -376,11 +380,7 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         if (Build.VERSION.SDK_INT >= 34 && captureCallback != null) {
-            try {
-                registerScreenCaptureCallback(getMainExecutor(), captureCallback);
-            } catch (Throwable t) {
-                Log.e(TAG, "registerScreenCaptureCallback err", t);
-            }
+            try { registerScreenCaptureCallback(getMainExecutor(), captureCallback); } catch (Throwable t) { Log.e(TAG, "registerScreenCaptureCallback err", t); }
         }
         if (Build.VERSION.SDK_INT >= 35 && recordingCallback != null) {
             try {
@@ -390,12 +390,8 @@ public class MainActivity extends Activity {
                 Log.e(TAG, "addScreenRecordingCallback err", t);
             }
         }
-        try {
-            getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, mediaStoreObserver);
-        } catch (Throwable ignored) {}
-        try {
-            screenshotFileObserver.startWatching();
-        } catch (Throwable ignored) {}
+        try { getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, mediaStoreObserver); } catch (Throwable ignored) {}
+        try { screenshotFileObserver.startWatching(); } catch (Throwable ignored) {}
         updateLabels();
         updateChecklist();
     }
@@ -435,12 +431,15 @@ public class MainActivity extends Activity {
             if (sysDetected) {
                 detectionView.setTextColor(DANGER);
                 updatePill(heroPill, "DETECTED!", DANGER_SOFT, DANGER);
+                heroView.setTone(2);
             } else if (mediaDetected) {
                 detectionView.setTextColor(WARN);
                 updatePill(heroPill, "MEDIA HIT", WARN_SOFT, WARN);
+                heroView.setTone(1);
             } else {
                 detectionView.setTextColor(OK);
-                updatePill(heroPill, "STEALTH OK", OK_SOFT, OK);
+                updatePill(heroPill, "STEALTH OK", Color.argb(185, 20, 60, 38), OK);
+                heroView.setTone(0);
             }
         }
     }
@@ -469,98 +468,160 @@ public class MainActivity extends Activity {
             for (String m : missing) sb.append(" • ").append(m).append("\n");
         } else {
             sb.append("How to verify in 5s:\n");
-            sb.append(" 1. Take a screenshot now -> verify 4-color bar, OTP & SurfaceView are visible and #5 stays 0 hits.\n");
-            sb.append(" 2. To test #7 (MediaStore/FileObserver stealth), add this Test App in Module -> Browse & Add Apps.");
+            sb.append(" 1. Take a screenshot -> verify 4-color bar, OTP & SurfaceView are visible and #5 stays 0 hits.\n");
+            sb.append(" 2. To test #7 (MediaStore/FileObserver stealth), add this Test App in Module -> + Add App.");
         }
         checklistView.setText(sb.toString().trim());
     }
 
-    private void copyTestReport() {
-        String report = "### FlagSecure Test Suite Report\n"
-                + "- Device: " + Build.MANUFACTURER + " " + Build.MODEL + " (`" + Build.DISPLAY + "`)\n"
-                + "- Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
-                + "- Module Installed: " + isPkgInstalled(MODULE_PKG) + "\n"
-                + "- Flags: FLAG_SECURE=" + optFlagSecure + ", SurfaceView=" + optSurfaceSecure
-                + ", Recents=" + optBlockRecents + ", Sensitive=" + optSensitiveView + "\n"
-                + "- Callbacks: screenshot=" + screenshotCallbackCount
-                + ", recording=" + recordingCallbackCount + " (state=" + lastRecordingState + ")"
-                + ", mediaObserver=" + mediaObserverCount + ", fileObserver=" + fileObserverCount + "\n";
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("FlagSecure Test Report", report));
-            Toast.makeText(this, "Test report copied to clipboard", Toast.LENGTH_SHORT).show();
+    private void exportJsonReport(boolean openShare) {
+        try {
+            JSONObject root = new JSONObject();
+            root.put("schema_version", 1);
+            root.put("report_type", "flagsecure_test_suite");
+            root.put("generated_at", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(new Date()));
+            root.put("device", Build.MANUFACTURER + " " + Build.MODEL);
+            root.put("android_release", Build.VERSION.RELEASE);
+            root.put("sdk_int", Build.VERSION.SDK_INT);
+            root.put("build_display", Build.DISPLAY);
+            root.put("module_installed", isPkgInstalled(MODULE_PKG));
+
+            JSONObject flags = new JSONObject();
+            flags.put("requested_flag_secure", optFlagSecure);
+            flags.put("actual_flag_secure", (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
+            flags.put("surface_view_secure", optSurfaceSecure);
+            flags.put("recents_blocked", optBlockRecents);
+            flags.put("sensitive_view", optSensitiveView);
+            root.put("protections", flags);
+
+            JSONObject det = new JSONObject();
+            det.put("screenshot_callback_hits", screenshotCallbackCount);
+            det.put("recording_callback_hits", recordingCallbackCount);
+            det.put("recording_last_state", lastRecordingState);
+            det.put("mediastore_observer_hits", mediaObserverCount);
+            det.put("file_observer_hits", fileObserverCount);
+            root.put("detections", det);
+
+            String json = root.toString(2);
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("FlagSecure Test JSON", json));
+
+            String ts = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
+            String fileName = "flagsecure-test-report-" + ts + ".json";
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+            cv.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+            cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            if (uri != null) {
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os != null) {
+                        os.write(json.getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+                    }
+                }
+                Toast.makeText(this, "Saved Download/" + fileName, Toast.LENGTH_LONG).show();
+                if (openShare) {
+                    Intent share = new Intent(Intent.ACTION_SEND);
+                    share.setType("application/json");
+                    share.putExtra(Intent.EXTRA_STREAM, uri);
+                    share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(share, "Share Test Report JSON"));
+                }
+            } else {
+                Toast.makeText(this, "Test JSON copied to clipboard", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Throwable t) {
+            Toast.makeText(this, "Export error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
     private void openModuleApp() {
         Intent i = getPackageManager().getLaunchIntentForPackage(MODULE_PKG);
-        if (i != null) {
-            startActivity(i);
-        } else {
-            Toast.makeText(this, "Disable FlagSecure Pro not installed", Toast.LENGTH_SHORT).show();
-        }
+        if (i != null) startActivity(i);
+        else Toast.makeText(this, "Disable FlagSecure Pro not installed", Toast.LENGTH_SHORT).show();
     }
 
     private boolean isPkgInstalled(String pkg) {
-        try {
-            getPackageManager().getPackageInfo(pkg, 0);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Throwable ignored) { return false; }
     }
 
     private boolean classExists(String name) {
-        try {
-            Class.forName(name, false, getClassLoader());
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        try { Class.forName(name, false, getClassLoader()); return true; } catch (Throwable ignored) { return false; }
     }
 
-    // --- Minimal shared Liquid Glass / Indigo Pocket helpers ---
-    private final class HeroPocketView extends LinearLayout {
-        private final Paint stitch = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
-        private final Path p = new Path();
-        private final float topR, botR, inset, seamY;
+    // Concept #2 Liquid Prism Hero (frosted refractive glass over dual chromatic orbs)
+    private final class LiquidPrismView extends LinearLayout {
+        private final Paint baseP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb1P = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb2P = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint frostP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sheenP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bounds = new RectF();
+        private final RectF bRect = new RectF();
+        private final Path clip = new Path();
+        private final float radius, strokeW;
+        private int tone = 0; // 0=ok teal, 1=warn amber, 2=danger red
+        private int lw = -1, lh = -1;
 
-        HeroPocketView(Context ctx) {
+        LiquidPrismView(Context ctx) {
             super(ctx);
             setOrientation(VERTICAL);
             setWillNotDraw(false);
-            topR = dp(16);
-            botR = dp(34);
-            inset = dp(9);
-            seamY = dp(42);
-            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{HERO_TOP, HERO_BOTTOM});
-            bg.setCornerRadii(new float[]{topR, topR, topR, topR, botR, botR, botR, botR});
-            bg.setStroke(dp(1), Color.argb(55, 255, 255, 255));
-            setBackground(bg);
-            setPadding(dp(20), dp(14), dp(20), dp(20));
+            radius = dp(28);
+            strokeW = Math.max(2f, dp(1) * 1.15f);
+            baseP.setColor(Color.parseColor("#141720"));
+            frostP.setColor(Color.argb(18, 255, 255, 255));
+            borderP.setStyle(Paint.Style.STROKE);
+            borderP.setStrokeWidth(strokeW);
+            setPadding(dp(20), dp(16), dp(20), dp(18));
+        }
 
-            stitch.setStyle(Paint.Style.STROKE);
-            stitch.setColor(Color.argb(205, 242, 178, 51));
-            stitch.setStrokeWidth(dp(1) * 1.4f);
-            stitch.setStrokeCap(Paint.Cap.ROUND);
-            stitch.setPathEffect(new DashPathEffect(new float[]{dp(6), dp(5)}, 0f));
+        void setTone(int t) {
+            if (tone != t) { tone = t; lw = -1; invalidate(); }
+        }
+
+        private void rebuild(int w, int h) {
+            lw = w; lh = h;
+            bounds.set(0, 0, w, h);
+            float half = strokeW * 0.5f;
+            bRect.set(half, half, w - half, h - half);
+            clip.reset();
+            clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
+
+            float r1 = Math.max(w * 0.62f, h * 0.95f);
+            orb1P.setShader(new RadialGradient(w * 0.14f, h * 0.08f, r1,
+                    new int[]{Color.argb(185, 78, 102, 232), Color.argb(72, 78, 102, 232), Color.TRANSPARENT},
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+
+            int c2 = tone == 2 ? Color.argb(150, 235, 92, 85) : (tone == 1 ? Color.argb(145, 235, 168, 56) : Color.argb(145, 35, 196, 146));
+            int m2 = tone == 2 ? Color.argb(52, 235, 92, 85) : (tone == 1 ? Color.argb(48, 235, 168, 56) : Color.argb(52, 35, 196, 146));
+            float r2 = Math.max(w * 0.58f, h * 0.90f);
+            orb2P.setShader(new RadialGradient(w * 0.88f, h * 0.96f, r2,
+                    new int[]{c2, m2, Color.TRANSPARENT}, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
+
+            sheenP.setShader(new LinearGradient(0, 0, 0, h * 0.42f, Color.argb(38, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+            borderP.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{Color.argb(105, 255, 255, 255), Color.argb(40, 255, 255, 255), Color.argb(28, 255, 255, 255)},
+                    new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
         }
 
         @Override
         protected void onDraw(Canvas c) {
+            int w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) { super.onDraw(c); return; }
+            if (w != lw || h != lh) rebuild(w, h);
+            int s = c.save();
+            c.clipPath(clip);
+            c.drawRect(bounds, baseP);
+            c.drawRect(bounds, orb1P);
+            c.drawRect(bounds, orb2P);
+            c.drawRect(bounds, frostP);
+            c.drawRect(bounds, sheenP);
+            c.restoreToCount(s);
+            c.drawRoundRect(bRect, radius, radius, borderP);
             super.onDraw(c);
-            float w = getWidth(), h = getHeight();
-            if (w <= inset * 2 || h <= inset * 2) return;
-            r.set(inset, inset, w - inset, h - inset);
-            float tr = Math.max(4f, topR - inset * 0.6f);
-            float br = Math.max(8f, botR - inset * 0.7f);
-            p.reset();
-            p.addRoundRect(r, new float[]{tr, tr, tr, tr, br, br, br, br}, Path.Direction.CW);
-            c.drawPath(p, stitch);
-            if (h > seamY + dp(18)) {
-                c.drawLine(inset + dp(4), seamY, w - inset - dp(4), seamY, stitch);
-            }
         }
     }
 
@@ -595,20 +656,12 @@ public class MainActivity extends Activity {
     }
 
     private Button makeClearGlassBtn(String text, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(Color.WHITE);
-        b.setAllCaps(false);
-        b.setTextSize(13.5f);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
+        Button b = baseBtn(text, Color.WHITE, l);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(66, 255, 255, 255), Color.argb(34, 255, 255, 255)});
-        g.setCornerRadius(dp(23));
+                new int[]{Color.argb(66, 255, 255, 255), Color.argb(28, 255, 255, 255)});
+        g.setCornerRadius(dp(24));
         g.setStroke(dp(1), Color.argb(95, 255, 255, 255));
         b.setBackground(g);
-        b.setStateListAnimator(null);
-        attachPress(b);
-        b.setOnClickListener(l);
         return b;
     }
 
@@ -621,14 +674,7 @@ public class MainActivity extends Activity {
     }
 
     private Button makeTintedBtn(String text, int top, int bot, int fg, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(fg);
-        b.setAllCaps(false);
-        b.setTextSize(13f);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setMinimumHeight(dp(48));
-        b.setMinHeight(dp(48));
+        Button b = baseBtn(text, fg, l);
         int r = dp(24);
         GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bot});
         base.setCornerRadius(r);
@@ -638,6 +684,22 @@ public class MainActivity extends Activity {
         LayerDrawable ld = new LayerDrawable(new Drawable[]{base, rim});
         ld.setLayerInset(1, dp(1), dp(1), dp(1), dp(22));
         b.setBackground(ld);
+        return b;
+    }
+
+    private Button baseBtn(String text, int fg, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextColor(fg);
+        b.setAllCaps(false);
+        b.setTextSize(13.5f);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setSingleLine(true);
+        b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setMinimumHeight(dp(48));
+        b.setMinHeight(dp(48));
+        b.setPadding(dp(12), 0, dp(12), 0);
+        b.setGravity(Gravity.CENTER);
         b.setStateListAnimator(null);
         attachPress(b);
         b.setOnClickListener(l);
@@ -663,7 +725,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout.LayoutParams halfBtnLp(boolean left) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        if (left) lp.rightMargin = dp(8);
+        if (left) lp.rightMargin = dp(10);
         return lp;
     }
 

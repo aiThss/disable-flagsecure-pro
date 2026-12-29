@@ -2,28 +2,32 @@
 
 All notable changes to **Disable FlagSecure Pro** are documented in this file.
 
+## [1.3.0] - 2026-12-30
+
+### Added
+- **Liquid Prism Hero Card** (frosted refractive dark glass over dual chromatic radial orbs with top-weighted specular glass rim) in both **Disable FlagSecure Pro** and **FlagSecure Test Suite**.
+- **Structured JSON Diagnostics Export (`Export Diagnostic Log (.json)`)**: Saves machine-readable `.json` reports directly to `Download/` (zero permissions via `MediaStore.Downloads`) and opens the Android Share sheet. Includes device/OEM properties, Xposed API & scope, reflected framework/OEM capture class methods & fields, OEM package versions, and recent module logcat.
+- **Lazy-Loaded App Picker Icons**: Opening `+ Add App` / `+ Browse & Add Apps to Scope` now loads instantly with on-demand icon caching.
+
+### Changed
+- **Simplified Settings to 4 Meaningful Optional Controls**: Essential Android 17 capture core, ColorOS 17 privacy/Mirage bypass, Sensitive/OTP bypass, VirtualDisplay hooks, and per-app `FLAG_SECURE`/`SurfaceView` stripping are now always active automatically; only true behavior trade-offs remain toggleable.
+- **Fixed Bottom Action Buttons Layout**: Unified single-line 48dp Liquid Glass pill sizing (`Export Diagnostic Log (.json)` full-width primary + clean 2-column `Report Issue` / `GitHub Repo`) preventing text wrapping or clipping on narrow screens.
+- **Cleaner Mobile-Focused Repository**: Removed Windows-only `.bat` helper scripts and redundant `.aar` archives from git tracking.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added
-- **Redesigned Liquid Glass UI** inspired by the Indigo Pocket design system (neutral `#101010` dark canvas, stitched Indigo Hero card, translucent clear & tinted 48dp glass pill controls, subtle local spring motion with zero full-screen distortion).
-- **Generic Searchable App Picker** in Scope Manager (`+ Browse & Add Apps to Scope`) allowing users to search, filter, and add any installed app to Xposed scope via `XposedService.requestScope` without hardcoded app lists.
-- **One-Tap GitHub Issue Reporting & Diagnostics Copy** directly inside both the module and test app.
-- **Upgraded FlagSecure Test Suite v1.2.0**: Added Test #7 (`MediaStore ContentObserver` + `FileObserver` on Screenshots) and an automated **Quick Readiness & Missing Requirements** checklist.
-- **Open-Source Release Documentation**: Added `GPL-3.0` `LICENSE`, English `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and structured GitHub Issue templates.
-
-### Changed
-- Removed hardcoded third-party app shortcuts in favor of the universal app picker.
-- Documented **Zygisk Next + JingMatrix Vector v2.2+** as the recommended Android 17 stack.
+- Generic searchable installed App Picker in Scope Manager (`XposedService.requestScope`).
+- Companion 7-in-1 Test Suite with MediaStore/FileObserver test and Quick Readiness checklist.
+- GPL-3.0 `LICENSE`, English `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and GitHub Issue templates.
 
 ## [1.1.0] - 2026-12-30
 
 ### Added
-- Layer #9 (`KEY_MEDIA_STEALTH`): Client-side suppression of screenshot-directory `FileObserver.startWatching()` and live `MediaStore` `ContentObserver` registration for scoped apps (preserving `ContentResolver.query()` for normal gallery usage).
-- `HOOKED_METHODS` deduplication to prevent duplicate boot-classpath hooks when host processes (`SystemUI`, `OplusAppPlatform`) load secondary plugin APKs.
+- Client-side `MediaStore` `ContentObserver` & screenshot `FileObserver` stealth for user-scoped apps.
+- `HOOKED_METHODS` deduplication for plugin-loading host processes (`SystemUI`, `OplusAppPlatform`).
 
 ## [1.0.0] - 2026-12-30
 
 ### Added
-- Initial dual-API Xposed module (`libxposed` API 101/102 + Legacy API 82 fallback) engineered for Android 17 (API 37) and ColorOS / OxygenOS 17.
-- Full bypass for `ScreenCaptureInternal$ScreenshotHardwareBuffer`, `OplusScreenCapture`, `OplusWindowDumpUtils`, `OplusMirage*` privacy protection, `SecurePay` recorder kill guard, Android 15–17 `SensitiveContentProtectionManagerService`, 6-arg `DisplayControl.createVirtualDisplay`, Recents blackout, and API 34/35 capture/recording detection callbacks.
-- Companion 6-in-1 Test APK and automated ADB verification scripts.
+- Initial dual-API Xposed module (`libxposed` API 101/102 + Legacy API 82) for Android 17 (API 37) and ColorOS / OxygenOS 17.

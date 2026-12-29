@@ -113,15 +113,13 @@ public final class HookEngine {
             final Field fLegacySec = findField(scInternalArgs, "mCaptureSecureLayers");
 
             HookBridge.MethodInterceptor captureArgsInterceptor = ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length > 0 && args[0] != null) {
-                        Object captureArgs = args[0];
-                        setField(captureArgs, fSecPolicy, SECURE_CONTENT_POLICY_CAPTURE);
-                        setField(captureArgs, fProtPolicy, PROTECTED_CONTENT_POLICY_CAPTURE);
-                        setField(captureArgs, fUid, -1L);
-                        setField(captureArgs, fLegacySec, Boolean.TRUE);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length > 0 && args[0] != null) {
+                    Object captureArgs = args[0];
+                    setField(captureArgs, fSecPolicy, SECURE_CONTENT_POLICY_CAPTURE);
+                    setField(captureArgs, fProtPolicy, PROTECTED_CONTENT_POLICY_CAPTURE);
+                    setField(captureArgs, fUid, -1L);
+                    setField(captureArgs, fLegacySec, Boolean.TRUE);
                 }
                 return ctx.proceed();
             };
@@ -137,12 +135,10 @@ public final class HookEngine {
                 final Field fLegacySec = findField(scLegacyArgs, "mCaptureSecureLayers");
                 final Field fUid = findField(scLegacyArgs, "mUid");
                 HookBridge.MethodInterceptor legacyInt = ctx -> {
-                    if (bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                        Object[] args = ctx.getArgs();
-                        if (args.length > 0 && args[0] != null) {
-                            setField(args[0], fLegacySec, Boolean.TRUE);
-                            setField(args[0], fUid, -1L);
-                        }
+                    Object[] args = ctx.getArgs();
+                    if (args.length > 0 && args[0] != null) {
+                        setField(args[0], fLegacySec, Boolean.TRUE);
+                        setField(args[0], fUid, -1L);
                     }
                     return ctx.proceed();
                 };
@@ -154,19 +150,12 @@ public final class HookEngine {
         // 1b. Android 17 ScreenCaptureInternal$ScreenshotHardwareBuffer (CRITICAL FIX for DFS 5.0.1!)
         Class<?> shbInternal = loadClass(cl, "android.window.ScreenCaptureInternal$ScreenshotHardwareBuffer");
         if (shbInternal != null) {
-            count += hookAll(bridge, shbInternal, "containsSecureLayers", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                    return Boolean.FALSE;
-                }
-                return ctx.proceed();
-            });
+            count += hookAll(bridge, shbInternal, "containsSecureLayers", ctx -> Boolean.FALSE);
             count += hookAll(bridge, shbInternal, "createFromNative", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 3 && args[2] instanceof Boolean) {
-                        args[2] = Boolean.FALSE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 3 && args[2] instanceof Boolean) {
+                    args[2] = Boolean.FALSE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
@@ -176,56 +165,46 @@ public final class HookEngine {
         // 1c. Fallback Android 14-16 ScreenCapture$ScreenshotHardwareBuffer (if exists)
         Class<?> shbLegacy = loadClass(cl, "android.window.ScreenCapture$ScreenshotHardwareBuffer");
         if (shbLegacy != null) {
-            count += hookAll(bridge, shbLegacy, "containsSecureLayers", ctx ->
-                    bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true) ? Boolean.FALSE : ctx.proceed());
+            count += hookAll(bridge, shbLegacy, "containsSecureLayers", ctx -> Boolean.FALSE);
         }
 
         // 1d. Android 17 ScreenCapture$ScreenCaptureParams
         Class<?> scParams = loadClass(cl, "android.window.ScreenCapture$ScreenCaptureParams");
         if (scParams != null) {
-            count += hookAll(bridge, scParams, "getSecureContentPolicy", ctx ->
-                    bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true) ? SECURE_CONTENT_POLICY_CAPTURE : ctx.proceed());
-            count += hookAll(bridge, scParams, "getProtectedContentPolicy", ctx ->
-                    bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true) ? PROTECTED_CONTENT_POLICY_CAPTURE : ctx.proceed());
+            count += hookAll(bridge, scParams, "getSecureContentPolicy", ctx -> SECURE_CONTENT_POLICY_CAPTURE);
+            count += hookAll(bridge, scParams, "getProtectedContentPolicy", ctx -> PROTECTED_CONTENT_POLICY_CAPTURE);
         }
 
         // 1e. ColorOS / Oplus OplusScreenCapture$ScreenshotHardwareBuffer & CaptureArgs$Builder
         Class<?> oplusShb = loadClass(cl, "com.oplus.screenshot.OplusScreenCapture$ScreenshotHardwareBuffer");
         if (oplusShb != null) {
-            count += hookAll(bridge, oplusShb, "containsSecureLayers", ctx ->
-                    bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true) ? Boolean.FALSE : ctx.proceed());
+            count += hookAll(bridge, oplusShb, "containsSecureLayers", ctx -> Boolean.FALSE);
             bridge.logInfo("[" + tag + "] Hooked OplusScreenCapture$ScreenshotHardwareBuffer.containsSecureLayers");
         }
 
         Class<?> oplusBuilder = loadClass(cl, "com.oplus.screenshot.OplusScreenCapture$CaptureArgs$Builder");
         if (oplusBuilder != null) {
             count += hookAll(bridge, oplusBuilder, "setUid", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length > 0) {
-                        args[0] = -1L; // Long, fixing int bug
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length > 0) {
+                    args[0] = -1L; // Long, fixing int bug
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
             count += hookAll(bridge, oplusBuilder, "setCaptureSecureLayers", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length > 0) {
-                        args[0] = Boolean.TRUE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length > 0) {
+                    args[0] = Boolean.TRUE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
             count += hookAll(bridge, oplusBuilder, "setAllowProtected", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length > 0) {
-                        args[0] = Boolean.TRUE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length > 0) {
+                    args[0] = Boolean.TRUE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
@@ -238,7 +217,7 @@ public final class HookEngine {
             for (Method m : oplusWms.getDeclaredMethods()) {
                 if ("getScreenShotResult".equals(m.getName()) && HOOKED_METHODS.add(m)) {
                     bridge.hookAfter(m, (thisObj, args, result) -> {
-                        if (result != null && bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
+                        if (result != null) {
                             Field f = findField(result.getClass(), "mContainsSecureLayers");
                             setField(result, f, Boolean.FALSE);
                         }
@@ -275,9 +254,6 @@ public final class HookEngine {
                 if (bridge.isEnabled(Prefs.KEY_UNSECURE_SURFACE, true)) {
                     return Boolean.FALSE;
                 }
-                if (!bridge.isEnabled(Prefs.KEY_CAPTURE_CORE, true)) {
-                    return ctx.proceed();
-                }
                 boolean fromSurfaceCreate = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
                         .walk(stream -> stream.anyMatch(frame -> {
                             Class<?> dc = frame.getDeclaringClass();
@@ -308,13 +284,10 @@ public final class HookEngine {
             count += hookAll(bridge, wsExt, "isOplusIgnoreSecure", ctx ->
                     bridge.isEnabled(Prefs.KEY_UNSECURE_SURFACE, true) ? Boolean.TRUE : ctx.proceed());
             count += hookAll(bridge, wsExt, "onSecurityPageFlagChanged", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_UNSECURE_SURFACE, true)
-                        || bridge.isEnabled(Prefs.KEY_COLOROS_PRIVACY, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 2 && args[1] instanceof Boolean) {
-                        args[1] = Boolean.FALSE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 2 && args[1] instanceof Boolean) {
+                    args[1] = Boolean.FALSE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
@@ -324,23 +297,20 @@ public final class HookEngine {
     }
 
     // -------------------------------------------------------------------------
-    // 3. ColorOS 17 Privacy Protection / Mirage / Longshot / DumpUtils
+    // 3. ColorOS 17 Privacy Protection / Mirage / Longshot / DumpUtils (Always On)
     // -------------------------------------------------------------------------
     private static int hookColorOsPrivacyServer(HookBridge bridge, ClassLoader cl) {
         int count = 0;
 
-        HookBridge.MethodInterceptor returnFalsePrivacy = ctx ->
-                bridge.isEnabled(Prefs.KEY_COLOROS_PRIVACY, true) ? Boolean.FALSE : ctx.proceed();
-        HookBridge.MethodInterceptor noopPrivacy = ctx ->
-                bridge.isEnabled(Prefs.KEY_COLOROS_PRIVACY, true) ? null : ctx.proceed();
+        HookBridge.MethodInterceptor returnFalsePrivacy = ctx -> Boolean.FALSE;
+        HookBridge.MethodInterceptor noopPrivacy = ctx -> null;
 
         // OplusLongshotMainWindow
         Class<?> longshotMain = loadClass(cl, "com.android.server.wm.OplusLongshotMainWindow");
         if (longshotMain != null) {
             count += hookAll(bridge, longshotMain, "hasSecure", returnFalsePrivacy);
             count += hookAll(bridge, longshotMain, "setSecureWindow", noopPrivacy);
-            count += hookAll(bridge, longshotMain, "getSecureWindow", ctx ->
-                    bridge.isEnabled(Prefs.KEY_COLOROS_PRIVACY, true) ? Collections.emptyList() : ctx.proceed());
+            count += hookAll(bridge, longshotMain, "getSecureWindow", ctx -> Collections.emptyList());
         }
 
         // OplusWindowDumpUtils (reads LayoutParams.flags directly!)
@@ -415,40 +385,34 @@ public final class HookEngine {
     }
 
     // -------------------------------------------------------------------------
-    // 4. Android 15-17 Sensitive Content Protection (OTP & Sensitive Views)
+    // 4. Android 15-17 Sensitive Content Protection (Always On)
     // -------------------------------------------------------------------------
     private static int hookSensitiveContentServer(HookBridge bridge, ClassLoader cl) {
         int count = 0;
 
         Class<?> scp = loadClass(cl, "com.android.server.wm.SensitiveContentPackages");
         if (scp != null) {
-            count += hookAll(bridge, scp, "shouldBlockScreenCaptureForApp", ctx ->
-                    bridge.isEnabled(Prefs.KEY_SENSITIVE_BYPASS, true) ? Boolean.FALSE : ctx.proceed());
-            count += hookAll(bridge, scp, "addBlockScreenCaptureForApps", ctx ->
-                    bridge.isEnabled(Prefs.KEY_SENSITIVE_BYPASS, true) ? Boolean.FALSE : ctx.proceed());
+            count += hookAll(bridge, scp, "shouldBlockScreenCaptureForApp", ctx -> Boolean.FALSE);
+            count += hookAll(bridge, scp, "addBlockScreenCaptureForApps", ctx -> Boolean.FALSE);
         }
 
         Class<?> scms = loadClass(cl, "com.android.server.SensitiveContentProtectionManagerService");
         if (scms != null) {
-            count += hookAll(bridge, scms, "setSensitiveContentProtection", ctx ->
-                    bridge.isEnabled(Prefs.KEY_SENSITIVE_BYPASS, true) ? null : ctx.proceed());
-            count += hookAll(bridge, scms, "canRecordSensitiveContent", ctx ->
-                    bridge.isEnabled(Prefs.KEY_SENSITIVE_BYPASS, true) ? Boolean.TRUE : ctx.proceed());
-            count += hookAll(bridge, scms, "updateAppsThatShouldBlockScreenCapture", ctx ->
-                    bridge.isEnabled(Prefs.KEY_SENSITIVE_BYPASS, true) ? null : ctx.proceed());
+            count += hookAll(bridge, scms, "setSensitiveContentProtection", ctx -> null);
+            count += hookAll(bridge, scms, "canRecordSensitiveContent", ctx -> Boolean.TRUE);
+            count += hookAll(bridge, scms, "updateAppsThatShouldBlockScreenCapture", ctx -> null);
         }
 
         Class<?> wms = loadClass(cl, "com.android.server.wm.WindowManagerService");
         if (wms != null) {
-            count += hookAll(bridge, wms, "showToastIfBlockingScreenCapture", ctx ->
-                    bridge.isEnabled(Prefs.KEY_SENSITIVE_BYPASS, true) ? null : ctx.proceed());
+            count += hookAll(bridge, wms, "showToastIfBlockingScreenCapture", ctx -> null);
         }
 
         return count;
     }
 
     // -------------------------------------------------------------------------
-    // 5. VirtualDisplay / Screen Recording / Casting / scrcpy
+    // 5. VirtualDisplay / Screen Recording / Casting / scrcpy (Always On)
     // -------------------------------------------------------------------------
     private static int hookVirtualDisplayServer(HookBridge bridge, ClassLoader cl) {
         int count = 0;
@@ -456,12 +420,10 @@ public final class HookEngine {
         Class<?> displayControl = loadClass(cl, "com.android.server.display.DisplayControl");
         if (displayControl != null) {
             HookBridge.MethodInterceptor forceSecureVd = ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_VIRTUAL_DISPLAY, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 2 && args[1] instanceof Boolean) {
-                        args[1] = Boolean.TRUE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 2 && args[1] instanceof Boolean) {
+                    args[1] = Boolean.TRUE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             };
@@ -472,9 +434,6 @@ public final class HookEngine {
         Class<?> vda = loadClass(cl, "com.android.server.display.VirtualDisplayAdapter");
         if (vda != null) {
             count += hookAll(bridge, vda, "createVirtualDisplayLocked", ctx -> {
-                if (!bridge.isEnabled(Prefs.KEY_VIRTUAL_DISPLAY, true)) {
-                    return ctx.proceed();
-                }
                 Object[] args = ctx.getArgs();
                 if (args.length >= 3 && args[2] instanceof Integer) {
                     int ownerUid = (Integer) args[2];
@@ -594,8 +553,7 @@ public final class HookEngine {
         int count = 0;
         Class<?> mirageMgr = loadClass(cl, "com.oplus.miragewindow.OplusMirageWindowManager");
         if (mirageMgr != null) {
-            count += hookAll(bridge, mirageMgr, "updatePrivacyProtectionList", ctx ->
-                    bridge.isEnabled(Prefs.KEY_COLOROS_PRIVACY, true) ? Boolean.FALSE : ctx.proceed());
+            count += hookAll(bridge, mirageMgr, "updatePrivacyProtectionList", ctx -> Boolean.FALSE);
         }
         return count;
     }
@@ -616,13 +574,10 @@ public final class HookEngine {
         Class<?> am = loadClass(cl, "android.app.ActivityManager");
         if (am != null) {
             HookBridge.MethodInterceptor blockKill = ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_COLOROS_PRIVACY, true)) {
-                    Object[] args = ctx.getArgs();
-                    String target = (args.length > 0 && args[0] instanceof String) ? (String) args[0] : "";
-                    bridge.logInfo("[SecurePay] Blocked recorder kill attempt on: " + target);
-                    return null;
-                }
-                return ctx.proceed();
+                Object[] args = ctx.getArgs();
+                String target = (args.length > 0 && args[0] instanceof String) ? (String) args[0] : "";
+                bridge.logInfo("[SecurePay] Blocked recorder kill attempt on: " + target);
+                return null;
             };
             count += hookAll(bridge, am, "forceStopPackage", blockKill);
             count += hookAll(bridge, am, "forceStopPackageAsUser", blockKill);
@@ -632,7 +587,7 @@ public final class HookEngine {
     }
 
     // -------------------------------------------------------------------------
-    // 9. Optional Client-Side Hooks (when user explicitly scopes a user app)
+    // 9. Client-Side Hooks (for user apps explicitly added to Scope)
     // -------------------------------------------------------------------------
     private static int hookClientApp(HookBridge bridge, String pkg, ClassLoader cl) {
         int count = 0;
@@ -640,22 +595,18 @@ public final class HookEngine {
         Class<?> winCls = loadClass(cl, "android.view.Window");
         if (winCls != null) {
             count += hookAll(bridge, winCls, "setFlags", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 2 && args[0] instanceof Integer) {
-                        args[0] = ((Integer) args[0]) & ~FLAG_SECURE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 2 && args[0] instanceof Integer) {
+                    args[0] = ((Integer) args[0]) & ~FLAG_SECURE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
             count += hookAll(bridge, winCls, "addFlags", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 1 && args[0] instanceof Integer) {
-                        args[0] = ((Integer) args[0]) & ~FLAG_SECURE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 1 && args[0] instanceof Integer) {
+                    args[0] = ((Integer) args[0]) & ~FLAG_SECURE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
@@ -664,12 +615,10 @@ public final class HookEngine {
         Class<?> wmgCls = loadClass(cl, "android.view.WindowManagerGlobal");
         if (wmgCls != null) {
             HookBridge.MethodInterceptor stripLp = ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 2 && args[1] instanceof WindowManager.LayoutParams) {
-                        WindowManager.LayoutParams lp = (WindowManager.LayoutParams) args[1];
-                        lp.flags &= ~FLAG_SECURE;
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 2 && args[1] instanceof WindowManager.LayoutParams) {
+                    WindowManager.LayoutParams lp = (WindowManager.LayoutParams) args[1];
+                    lp.flags &= ~FLAG_SECURE;
                 }
                 return ctx.proceed();
             };
@@ -680,12 +629,10 @@ public final class HookEngine {
         Class<?> svCls = loadClass(cl, "android.view.SurfaceView");
         if (svCls != null) {
             count += hookAll(bridge, svCls, "setSecure", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 1 && args[0] instanceof Boolean) {
-                        args[0] = Boolean.FALSE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 1 && args[0] instanceof Boolean) {
+                    args[0] = Boolean.FALSE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
@@ -694,8 +641,7 @@ public final class HookEngine {
         Class<?> actCls = loadClass(cl, "android.app.Activity");
         if (actCls != null) {
             count += hookAll(bridge, actCls, "setRecentsScreenshotEnabled", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)
-                        && bridge.isEnabled(Prefs.KEY_RECENTS_PREVIEW, true)) {
+                if (bridge.isEnabled(Prefs.KEY_RECENTS_PREVIEW, true)) {
                     Object[] args = ctx.getArgs();
                     if (args.length >= 1 && args[0] instanceof Boolean) {
                         args[0] = Boolean.TRUE;
@@ -705,8 +651,7 @@ public final class HookEngine {
                 return ctx.proceed();
             });
             count += hookAll(bridge, actCls, "registerScreenCaptureCallback", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)
-                        && bridge.isEnabled(Prefs.KEY_ANTI_DETECTION, true)) {
+                if (bridge.isEnabled(Prefs.KEY_ANTI_DETECTION, true)) {
                     return null;
                 }
                 return ctx.proceed();
@@ -716,13 +661,10 @@ public final class HookEngine {
         Class<?> viewCls = loadClass(cl, "android.view.View");
         if (viewCls != null) {
             count += hookAll(bridge, viewCls, "setContentSensitivity", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)
-                        && bridge.isEnabled(Prefs.KEY_SENSITIVE_BYPASS, true)) {
-                    Object[] args = ctx.getArgs();
-                    if (args.length >= 1 && args[0] instanceof Integer) {
-                        args[0] = CONTENT_SENSITIVITY_NOT_SENSITIVE;
-                        return ctx.proceed(args);
-                    }
+                Object[] args = ctx.getArgs();
+                if (args.length >= 1 && args[0] instanceof Integer) {
+                    args[0] = CONTENT_SENSITIVITY_NOT_SENSITIVE;
+                    return ctx.proceed(args);
                 }
                 return ctx.proceed();
             });
@@ -731,23 +673,20 @@ public final class HookEngine {
         Class<?> wmiCls = loadClass(cl, "android.view.WindowManagerImpl");
         if (wmiCls != null) {
             count += hookAll(bridge, wmiCls, "addScreenRecordingCallback", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)
-                        && bridge.isEnabled(Prefs.KEY_ANTI_DETECTION, true)) {
+                if (bridge.isEnabled(Prefs.KEY_ANTI_DETECTION, true)) {
                     return 0; // SCREEN_RECORDING_STATE_NOT_VISIBLE
                 }
                 return ctx.proceed();
             });
         }
 
-        // View-Once / Disappearing photo stealth (Facebook, Instagram, Messenger, Snapchat, etc.)
-        // 1) Block FileObserver watching Screenshots folders without touching other FileObservers
+        // View-Once / Disappearing media stealth for user-scoped apps
         Class<?> foCls = loadClass(cl, "android.os.FileObserver");
         if (foCls != null) {
             final Field fFiles = findField(foCls, "mFiles");
             final Field fPath = findField(foCls, "mPath");
             count += hookAll(bridge, foCls, "startWatching", ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)
-                        && bridge.isEnabled(Prefs.KEY_MEDIA_STEALTH, true)) {
+                if (bridge.isEnabled(Prefs.KEY_MEDIA_STEALTH, true)) {
                     Object self = ctx.getThisObject();
                     if (isScreenshotFileObserver(self, fFiles, fPath)) {
                         bridge.logInfo("[" + pkg + "] Suppressed screenshot FileObserver.startWatching()");
@@ -758,14 +697,10 @@ public final class HookEngine {
             });
         }
 
-        // 2) Block MediaStore live ContentObserver registration (used by Messenger/IG/FB when
-        //    READ_MEDIA_IMAGES is granted to detect new screenshot files). ContentResolver.query()
-        //    remains untouched so selecting/sending photos from Gallery works normally.
         Class<?> crCls = loadClass(cl, "android.content.ContentResolver");
         if (crCls != null) {
             HookBridge.MethodInterceptor blockMediaStoreObserver = ctx -> {
-                if (bridge.isEnabled(Prefs.KEY_CLIENT_HOOKS, true)
-                        && bridge.isEnabled(Prefs.KEY_MEDIA_STEALTH, true)) {
+                if (bridge.isEnabled(Prefs.KEY_MEDIA_STEALTH, true)) {
                     Object[] args = ctx.getArgs();
                     if (args.length >= 1 && args[0] instanceof Uri) {
                         if (isMediaStoreScreenshotUri((Uri) args[0])) {
