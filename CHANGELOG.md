@@ -2,6 +2,11 @@
 
 All notable changes to **Disable FlagSecure Pro** (by **aiThs**) are documented in this file.
 
+## [1.5.1] - 2026-12-30
+
+### Fixed
+- **Hardware Volume Buttons with Toggle `05` (Disable Safe Volume Warnings) Enabled**: Fixed inverted boolean return value on `SoundDoseHelper.checkSafeMediaVolume`, `SoundDoseHelper.checkSafeMediaVolume_l`, and `AudioService.checkSafeMediaVolume` (`true` = safe/allowed to change volume; returning `false` caused `AudioService.adjustStreamVolume` to abort hardware volume up/down key presses while slider dragging still worked).
+
 ## [1.5.0] - 2026-12-30
 
 ### Added

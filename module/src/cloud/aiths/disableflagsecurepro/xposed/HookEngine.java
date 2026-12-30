@@ -570,8 +570,10 @@ public final class HookEngine {
         // Android 14-17 SoundDoseHelper (Safe Media Volume + CSD Sound Dose)
         Class<?> sdh = loadClass(cl, "com.android.server.audio.SoundDoseHelper");
         if (sdh != null) {
-            count += hookAll(bridge, sdh, "checkSafeMediaVolume", returnFalseSafeVol);
-            count += hookAll(bridge, sdh, "checkSafeMediaVolume_l", returnFalseSafeVol);
+            // IMPORTANT: checkSafeMediaVolume* returns TRUE when volume change is safe/allowed,
+            // and FALSE when blocked by Safe Media Volume (returning FALSE blocks hardware volume keys!).
+            count += hookAll(bridge, sdh, "checkSafeMediaVolume", returnTrueSafeVol);
+            count += hookAll(bridge, sdh, "checkSafeMediaVolume_l", returnTrueSafeVol);
             count += hookAll(bridge, sdh, "willDisplayWarningAfterCheckVolume", returnFalseSafeVol);
             count += hookAll(bridge, sdh, "raiseVolumeDisplaySafeMediaVolume", returnFalseSafeVol);
             count += hookAll(bridge, sdh, "enforceSafeMediaVolume", noopSafeVol);
@@ -598,7 +600,7 @@ public final class HookEngine {
             count += hookAll(bridge, audioSvc, "lowerVolumeToRs1", noopSafeVol);
             count += hookAll(bridge, audioSvc, "postLowerVolumeToRs1", noopSafeVol);
             count += hookAll(bridge, audioSvc, "isCsdEnabled", returnFalseSafeVol);
-            count += hookAll(bridge, audioSvc, "checkSafeMediaVolume", returnFalseSafeVol);
+            count += hookAll(bridge, audioSvc, "checkSafeMediaVolume", returnTrueSafeVol);
             count += hookAll(bridge, audioSvc, "enforceSafeMediaVolume", noopSafeVol);
         }
 

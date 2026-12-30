@@ -30,7 +30,7 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 # Read versionName dynamically from module/AndroidManifest.xml
 $manifestText = Get-Content "$root\module\AndroidManifest.xml" -Raw
 $verMatch = [regex]::Match($manifestText, 'android:versionName="([^"]+)"')
-$ver = if ($verMatch.Success) { $verMatch.Groups[1].Value } else { "1.5.0" }
+$ver = if ($verMatch.Success) { $verMatch.Groups[1].Value } else { "1.5.1" }
 
 # ==============================================================================
 # 1. Build Xposed Module: DisableFlagSecurePro-v<ver>.apk
